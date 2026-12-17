@@ -75,6 +75,7 @@ class FastBreakTest {
         player = mock(GrimPlayer.class);
         when(player.getClientVersion()).thenReturn(CLIENT);
         setPlayerField("lastTransactionSent", new AtomicInteger());
+        setPlayerField("lastTransactionReceived", new AtomicInteger());
         setPlayerField("pointThreeEstimator", new PointThreeEstimator(player));
         entities = new CompensatedEntities(player);
         tool = ItemStack.EMPTY;
