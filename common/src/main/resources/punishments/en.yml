@@ -73,6 +73,7 @@ Punishments:
       - "FastBowPackets"
       - "UseItemHandSwap"
       - "FlyingPacketBurst"
+      - "AutoGappleBurst"
       - "InventoryPacketDesync"
     commands:
       - "20:20 [alert]"
@@ -204,8 +205,9 @@ Punishments:
       - "TransactionStarve"
       - "KnockbackSyncSpoof"
       - "ZeroDistancePositionSync"
-      # SafeDog-style client audit + unified Scaffold path geometry
+      # SafeDog-style client audit + custom C17 channel fingerprint + unified Scaffold path geometry
       - "ModListAudit"
+      - "CheatPayloadChannel"
       - "ScaffoldPathLock"
       - "GhostBlockYoyo"
       - "AttackIntervalLock"

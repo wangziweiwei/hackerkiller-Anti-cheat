@@ -751,6 +751,31 @@ ModListAudit:
   setbackvl: 10
   decay: 0.05
 
+# BetterMyau NoSlow 在使用状态重置时发送空 C17 自定义 payload
+# （PREDICTION -> woshijiejue、GRIM -> 许锦良、HYTBW32 -> sbhyt）。
+# 原版客户端与普通模组不会打开这些频道，因此频道名精确匹配是确定性指纹（一次命中一次回退）。
+
+CheatPayloadChannel:
+  banned-channels:
+    - "woshijiejue"
+    - "sbhyt"
+    - "许锦良"
+  setbackvl: 10
+  decay: 0.05
+
+# BetterMyau AutoGapple 会冻结全部出站移动 c03-packets 个 tick，然后在一个 TCP 突发中
+# 冲刷 30+ 个空 C03。原版客户端即使站着不动每 tick 也发一个飞行包，因此
+# 「长时间静默 + 紧簇的无位置包突发」没有合法成因。两个条件必须同时满足，
+# 所以带真实位置的延迟追包不会被误判。
+
+AutoGappleBurst:
+  min-silence-ms: 600
+  burst-window-ms: 100
+  min-burst: 12
+  max-position-packets: 2
+  setbackvl: 6
+  decay: 0.15
+
 # 统一自动搭桥 / Scaffold 路径几何（B5 / Skyrim / Kevin / Telly / TenSine）。
 # 检测连续快速放置中高度锁定、等步长、共线、且玩家沿线跟随的搭桥路径。
 # 随机延迟和 45 度旋转都改变不了这套几何特征。

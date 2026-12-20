@@ -734,6 +734,33 @@ ModListAudit:
   setbackvl: 10
   decay: 0.05
 
+# BetterMyau NoSlow sends empty C17 custom-payload packets on client-only channels
+# as part of its use-state reset (PREDICTION -> woshijiejue, GRIM -> 许锦良,
+# HYTBW32 -> sbhyt). No vanilla client or ordinary mod opens these channels, so an
+# exact channel-name match is a deterministic fingerprint (one hit, one setback).
+
+CheatPayloadChannel:
+  banned-channels:
+    - "woshijiejue"
+    - "sbhyt"
+    - "许锦良"
+  setbackvl: 10
+  decay: 0.05
+
+# BetterMyau AutoGapple freezes all outbound movement for c03-packets ticks, then
+# flushes 30+ bare C03 packets in one TCP burst. A vanilla client sends one flying
+# packet every tick even while standing still, so a long silence followed by a
+# tight cluster of position-less packets has no legitimate cause. Both conditions
+# must hold, so latency catch-up (which carries real positions) is not flagged.
+
+AutoGappleBurst:
+  min-silence-ms: 600
+  burst-window-ms: 100
+  min-burst: 12
+  max-position-packets: 2
+  setbackvl: 6
+  decay: 0.15
+
 # Unified auto-bridge / Scaffold path geometry (B5 / Skyrim / Kevin / Telly / TenSine).
 # Detects a rapid run of placements that are height-locked, equal-step, collinear and followed
 # by the player. Delay randomisation and 45-degree rotation do not change this geometry.
