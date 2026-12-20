@@ -129,6 +129,16 @@ grim-history-detail-entry-hover-verbose: "<newline>&7%verbose%"
 # Inner format for each check in a group's %checks_list% — valid placeholders: %check_name% %count%
 grim-history-check-count: "&f%check_name%&7 x&c%count%"
 
+# ---- Player numbering + /rp player report ----
+report-number: "%prefix% &fYour report number is &b#%number%&f. Use &b/rp %number% &fto report a player."
+report-list-header: "%prefix% &fOnline players (use &b/rp <number> [reason]&f):"
+report-list-entry: "&b#%number% &f%player%"
+report-list-empty: "%prefix% &7No players are currently numbered."
+report-not-found: "%prefix% &cNo player with report number #%number% is online."
+report-self: "%prefix% &cYou cannot report yourself."
+report-cooldown: "%prefix% &cPlease wait %seconds%s before reporting again."
+report-success: "%prefix% &fReported &b%player% &7(#%number%)&f. Their VL increased by &c%vl%&f."
+
 # Schema markers — see header comment in config.yml.
 config-flavor: V2
 config-version: 2

@@ -2090,3 +2090,288 @@ Lysim 是目前这批里最完整的一个，多个模块的枚举值直接写 G
 | YAML / jar | en/zh config 与 punishments 解析通过，`unzip -t` 通过，三个新类与配置段在包内 |
 
 > 沙箱没有真实 Minecraft 服务端/客户端，本轮仍是编译、字节码、配置与纯逻辑仿真验证，未在实服运行。
+
+---
+
+## 三十八、自动搜寻 HackClient 源码脚本与 DigActionSequence（第二十八轮）
+
+### 38.1 `hackclient_hunter.py`
+
+新增 `/workspace/hackclient_hunter.py`，把“搜索 → 筛选 → 下载 → 初筛 → 报告”串成一条命令：
+
+```bash
+source /root/.codebuddy/skills/github-connector/scripts/get_token.sh github
+python3 hackclient_hunter.py --outdir /root/clients/hunt --max-repos 15
+```
+
+- **搜索**：GitHub Repo Search 15 组关键词，含 `topic:minecraft-client` / `topic:minecraft-hack-client` / `topic:hacked-client` / `topic:minecraft-cheat`，以及 `minecraft hacked client`、`killaura`、`grim bypass`、`grimac bypass`、`anticheat bypass minecraft`、`hacked client 1.8.9`、`liquidbounce fork` 等；支持 `--query` 自定义、`--per-query`、`--min-stars`、`--max-size-kb`、`--include-forks`。
+- **相关度过滤**：排除 DeFi/区块链/pentest/MCP 等无关 "hack" 仓库，要求命中 minecraft/forge/fabric/killaura/liquidbounce/grim 等特征或社区 topic；内置跳过 `GrimAnticheat/Grim`、`CCBlueX/LiquidBounce` 等已分析项目。第一版未过滤时 12 个候选里混入 4 个无关仓库，过滤后 15 个全部为 Minecraft 客户端/插件。
+- **下载**：优先 codeload zip（200 MB 上限），失败回退 `git clone --depth 1`；`state.json` 记录已见仓库，重复运行不会重复下载。
+- **初筛**：统计 Java/Kotlin 文件数与 LOC；按 combat / movement / exploit / ac_names / client 五类特征正则打分，单独统计 Grim/Verus/Disabler 命中，提取含 `grim` 的代码行作为证据。
+- **输出**：`report.md`、`inventory.csv`、`inventory.json`、`candidates.txt`，下载源码位于 `<outdir>/src/<owner>__<repo>/`。
+
+### 38.2 本轮下载样本与分析结论
+
+| 仓库 | 关键发现 | 现有覆盖 / 处理 |
+| --- | --- | --- |
+| `randomguy3725/MoonLight`（1.8.9，2388 Java，37 万行） | `Disabler: GrimAC`（Post 延迟、Speed Mine、BadPackets F/G）、`NoSlowdown: GrimAC`、`NoWeb/NoFluid: GrimAC`、`Velocity: GrimAC`（Reduce / 1.17） | 1.17 击退由 `VelocityDigExempt`；Post 由 `PacketBufferFlush`/事务系列；NoSlow 由 `ItemUseDropCycle`/`DropItemFlood`/`UseItemFlood`；速度降倍由 `VelocityAttackAbuse`；**NoWeb/NoFluid 与 Speed Mine 的非法挖掘序列由本轮 `DigActionSequence` 覆盖** |
+| `iM4dCat/Alien`（2b2t client） | `Velocity Grim/Wall`（击退后对头顶发 STOP_DESTROY）、`FastWeb Grim`（ABORT+STOP 蜘蛛网）、`NoSlow Grim`（副手 C09 三连 / 副手 UseItem）、`AutoMine`（STOP 后对 `pos.up(500)` 发 ABORT）、`PacketMine Grim`（同 tick `START→STOP→START→ABORT`）、`MoveFix Grim` | C09 三连由 `HeldSlotBurstCycle`；副手 UseItem 由 `UseItemRestart`；其余由 `DigActionSequence` 覆盖；MoveFix 属于客户端移动预测修正，无独立服务端签名 |
+| `Cocolots/Aoba-Client`（463 Java） | 模块只标注 `AntiCheat.Grim` 可检测集合，没有 Grim 专项发包 | 通用模块由现有 `Speed`/`Fly`/`NoSlow`/`FastBreak` 等检测覆盖 |
+| `MeteorClientPlus/MeteorPlus`、`Nekiplay/MeteorPlus` | `NoSlowPlus: Grim_1dot8` 每 tick 发 `C09(slot%8+1), C09(slot)`；`TimerPlus: Grim` | 切槽往返由 `HeldSlotRoundTripCycle`，计时由 `Timer`/`TimerLimit` 覆盖 |
+| `Aspw-w/NightX-Client` | `AntiVelocity.kt` 仅注释提到 Grim；主体为 LiquidBounce 同源 | 已有检测覆盖 |
+| `realnnpg/glazed`、`cqb13/Numby-hack`、`Team-Pepsi/pepsimod`、`Zgoly/Meteorist`、`hax0r31337/ProtoHax` | 仅零星 Grim 注释/字符串，无专项绕过 | 无需新增 |
+
+### 38.3 新检测 `DigActionSequence`（`breaking`）
+
+覆盖 MoonLight `NoWeb/NoFluid/Disabler Speed Mine`、Alien `FastWeb/Velocity/AutoMine/PacketMine` 这类“假挖掘序列”：
+
+- 追踪每个位置最近的 `START_DESTROY_BLOCK`（30 秒有效）；
+- 收到 `ABORT` 或 `FINISH` 但该位置没有有效 START → 违规（`abort-without-start` / `finish-without-start`）；
+- `START → ABORT → FINISH` 在 100ms 内 → 违规；
+- `FINISH` 后 100ms 内同一位置再次 `START` → 违规（`restart-after-finish`）；
+- 同一位置 `FINISH` 后紧接着 `ABORT` → 命中无 START 分支；
+- 2 次违规（8 秒窗口）才标记，1.5 秒冷却；创造/旁观豁免；传送、1.17 重复包、载具清空状态；进服 5 秒宽限。
+- 与已有检测互补：`NoWebSequenceAbuse` 只抓带 START 的 START→ABORT→FINISH；`VelocityDigExempt` 要求先有零位移位置包；`BadPacketsL` 只管非挖掘动作的非法 face/坐标。
+
+配置（en/zh 双份）：`max-start-age-ms 30000`、`sequence-window-ms 100`、`min-buffer 2`、`buffer-window-ms 8000`、`flag-cooldown-ms 1500`、`join-grace-ms 5000`、`setbackvl 8`、`decay 0.15`。已注册进 `CheckManager`、`HARDENED_CHECKS` 与 `punishments` 的 `Hardened` 组。
+
+### 38.4 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_hunt.py` | **19/19 通过**（MoonLight NoWeb/NoFluid、Alien FastWeb/Velocity/AutoMine/PacketMine 单双序列、Speed Mine、原版 start-finish/start-abort/再次挖掘/连续两方块、创造/旁观、进服宽限、传送、载具、START-ABORT-FINISH、冷却） |
+| `:common:test` | BUILD SUCCESSFUL |
+| `:bukkit:shadowJar` | BUILD SUCCESSFUL |
+| 产物 | `grimac-bukkit-2.3.74-4be6b30.jar`，13,434,842 字节，SHA-256 `cc77b655a4f56faa06783138f1446d4c430508b464e735243129336c3f9ee14c` |
+| 检测类总数 | 207（上游 127 + 自定义 80），`@CheckData` 重名 0，`stableKey` 重名 0 |
+| `HARDENED_CHECKS` | 81 项，无重复、无失配 |
+| YAML / jar | en/zh config 与 punishments 解析通过，`unzip -t` 通过，`DigActionSequence.class` 与配置段在包内 |
+
+> 沙箱没有真实 Minecraft 服务端/客户端，本轮仍是编译、字节码、配置与纯逻辑仿真验证，未在实服运行。
+
+---
+
+## 三十九、玩家编号 / `/rp` 举报系统，以及按脚本样本新增两项检测（第二十九轮）
+
+### 39.1 回滚说明
+
+本轮开始前按要求回滚了上一轮对 `hackclient_hunter.py` 的“PVP 定向过滤”改动（包括 `EXCLUDE_HINTS`、水晶端分类、剔除表等），脚本恢复为最初的通用 HackClient 搜寻版本；同时删除了临时目录 `/root/clients/hunt2` 与运行日志。上一轮交付的 `/workspace/hackclient_hunter.py`、`HackClient-自动搜寻报告.md`、`HackClient-自动搜寻清单.csv` 保持原样。
+
+### 39.2 玩家编号系统与 `/rp` 举报
+
+新增以下内容（跨平台，全部在 `common` 模块，Bukkit / Fabric 通用）：
+
+| 文件 | 作用 |
+| --- | --- |
+| `manager/PlayerNumberManager.java` | 在线玩家编号管理：按玩家人数分配紧凑自然数 `1..N` |
+| `command/commands/PlayerReportCommand.java` | `/rp` 命令：列出编号 / 按编号举报 |
+| `checks/impl/misc/PlayerReport.java` | 举报对应的检测项，提供 VL 来源与违规记录 |
+| `config/{en,zh}.yml`、`messages/{en,zh}.yml`、`punishments/{en,zh}.yml` | `report` 配置、提示文本、`Hardened` 惩罚组登记 |
+
+**编号规则**（`PlayerNumberManager`）：
+
+- 玩家进服自动分配编号：总是取当前最小的空闲自然数，因此 N 人在线时编号恰好是 `1..N`；
+- 玩家退出释放自己的编号，后加入的玩家填补空缺，仍在线的玩家编号保持不变；
+- 进服 1 秒后私聊告知自己的编号（`report.announce-number`，可关闭）；
+- 监听 Grim 的 `GrimJoinEvent` / `GrimQuitEvent`；对未被 Grim 追踪的玩家（豁免、Bedrock 等），`/rp` 执行时会用平台在线列表 `syncWithOnline()` 自动补齐编号并清理已离线条目；
+- 编号只代表当前在线序号，不持久化、不跨重启。
+
+**命令用法**：
+
+```text
+/rp                  列出当前所有在线玩家及其编号
+/rp <编号> [理由]     举报该编号对应的玩家，可附带最多 100 字理由
+```
+
+**举报与 VL**（`PlayerReport`，`stableKey = grim.hardened.player_report`，`decay = 0`）：
+
+- 每次成功举报调用 `PlayerReport#flagReport`：产生 1 次该检测的违规标记（进入员工告警与 `Hardened` 惩罚组的 VL 统计），其余 `report.vl - 1` 点通过 `SuspicionTierManager#addBonusVl` 并入可疑度总 VL；
+- 默认 `report.vl: 5`，即一次 `/rp` 让被举报者总 VL 增加 5（1 点检查 VL + 4 点奖励 VL）；对可疑度分级（1h / 1d / 30d 倒计时封禁）同样生效；
+- 防滥用：`report.cooldown-ms: 30000`（同一举报者 30 秒冷却）、不能举报自己、编号不存在/玩家已离线会提示失败、重复举报按冷却逐次累加 VL；
+- 配置项（en/zh 双份）：`report.vl`、`report.cooldown-ms`、`report.announce-number`，以及 `PlayerReport.setbackvl` / `PlayerReport.decay`；
+- 消息键（en/zh 双份）：`report-number`、`report-list-header`、`report-list-entry`、`report-list-empty`、`report-not-found`、`report-self`、`report-cooldown`、`report-success`。
+
+### 39.3 按搜寻脚本样本新增的两项检测
+
+从搜寻脚本抓到的常规 PVP 客户端样本（已重新下载到 `/root/clients/r7/`）中发现以下两个现有检测未覆盖的发包特征：
+
+**ExplosionTeleport**（`checks/impl/flight/ExplosionTeleport.java`，`stableKey = grim.hardened.explosion_teleport`）
+
+覆盖 `shxp3/CrossSine`（LiquidBounce 分支）的 `Flight: GrimDamage`：监听服务端 `EXPLOSION` 包，若 300ms 内紧跟一个单包水平位移 `>= 12` 格（样本为 `+50/+50`，约 70 格）的移动包即标记。原版爆炸水平击退不超过约 2.6 格/tick，单包 12+ 格不可能；服务器传送（`lastPacketWasTeleport`）、1.17 重复包、载具、滑翔、创造/旁观、进服 5 秒宽限均跳过；首次违规即 setback，3 秒冷却。配置：`min-blocks 12.0`、`explosion-window-ms 300`、`flag-cooldown-ms 3000`、`join-grace-ms 5000`、`setbackvl 10`、`decay 0.1`。
+
+**RotationDitherNoise**（`checks/impl/aim/RotationDitherNoise.java`，`stableKey = grim.hardened.rotation_dither_noise`）
+
+覆盖 `realnnpg/glazed` 的 `AimAssist`（`randomize-rotation` / `random-noise 0.5` / `max-rotation-delta 2.5`，描述直写 “bypass Grim AC v3”）与 `nxghtCry0/marlowwwclient` 的 `AimAssist`（`Jitter` / `Aim Deviation`）：每 tick 对目标角度叠加零均值随机噪声。与已有检测的区别：
+
+- `RotationJitterPattern` 只抓“等幅交替”；本检测要求幅度有随机散布（`max - min >= min-magnitude-spread 0.08`）；
+- `SubPixelRotationNoise` 只抓双轴小于一个鼠标步长的微漂移；本检测覆盖 0.02..3.0 度的随机抖动量级；
+- 检测窗口 20 个连续小角度旋转增量，要求方向翻转次数 `>= min-flips 12`、幅度散布达标、且 1000ms 内发生过攻击；无旋转包、大角度甩枪、传送、载具、滑翔、进服宽限都会清空窗口；标记后 2 秒冷却。
+
+两项均注册进 `CheckManager`、`PunishmentManager.HARDENED_CHECKS` 与 en/zh `punishments.yml` 的 `Hardened` 组，配置 en/zh 双份。
+
+### 39.4 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_report.py` | **34/34 通过**（1..N 编号、退出释放/填补空缺、重连取空闲号、已有编号稳定、关闭进服提示、sync 补齐未追踪玩家/清理离线、举报加 VL 5、检查 VL 1+奖励 4、冷却拦截、其他举报人可举报、冷却后累加、控制台无冷却、举报自己/不存在/已离线拒绝且 VL 不变、回退 bonus VL、理由 100 字截断） |
+| `sim_r7.py` | **30/30 通过**（原版爆炸击退安全、GrimDamage +50/+50 标记、冷却、无爆炸不标记、窗口过期、12 格边界、创造/旁观/滑翔/载具/传送/进服豁免、传送重置基线；glazed 随机抖动标记、等幅锯齿不重复标记、平滑跟踪安全、低翻转率安全、无攻击安全、攻击窗口边界、大甩枪/无旋转包/传送/载具/滑翔清空窗口、进服宽限、冷却与再标记） |
+| `sim_hunt.py` / `sim_r5.py` / `sim_r6.py` | 19/19、ALL PASS、42/42 回归通过 |
+| `:common:test` | BUILD SUCCESSFUL |
+| `:bukkit:shadowJar` | BUILD SUCCESSFUL |
+| 产物 | `grimac-bukkit-2.3.74-4be6b30.jar`，13,452,507 字节，SHA-256 `c95b5f08405a829e2be2e0e238d1e18fa1c454b25c960d1c0a4993d264a7fef5` |
+| 检测类总数 | 210（上游 127 + 自定义 83），`@CheckData` 重名 0，`stableKey` 重名 0 |
+| `HARDENED_CHECKS` | 84 项，无重复、无失配 |
+| YAML / jar | en/zh config、messages、punishments 解析通过，`unzip -t` 通过，三个新检测类、`PlayerNumberManager`、`PlayerReportCommand` 与配置段均在包内 |
+
+> 沙箱没有真实 Minecraft 服务端/客户端，本轮仍是编译、字节码、配置与纯逻辑仿真验证，未在实服运行。
+
+---
+
+## 四十、EdMoonlight-NextGen 与 Opal v2.0.1 分析轮（第三十轮）
+
+### 40.1 样本
+
+| 仓库 | 说明 | 规模 |
+| --- | --- | --- |
+| `zhupideng666/EdMoonlight-NextGen` | Fabric 26.2 客户端（Moonlight NextGen，318 个模块，1116 个 Java 文件），含 **25 个带 Grim 字样的专用模式** | 105 MB |
+| `yqkut/Opal-v2.0.1-beta.1` | Fabric 1.21.10 PVP 客户端（416 个 Java 文件），主要面向 Hypixel Watchdog / Cubecraft / Bloxd，含 SpoofNoFall / Blink / UniversalNoSlow 等通用手法 | 12 MB |
+
+源码已下载到 `/root/clients/r8/`。Moonlight 的 Grim 专用模块包括：`Disabler: Grim / Grim Checks (Alt) / Grim Inventory Move / Grim Spectate / ACA Quiet / Grim-ACA (Edge)`、`NoSlow: Grim / Grim19 / Grim30`、`NoFall: Grim 1.9 / Grim Resync (Edge)`、`Fly: Grim2 / Grim3 / Grim191181 / Edge`、`Speed: Grim / Grim2 / GrimHop / OldGrim`、`LongJump: Grim`、`Phase: Grim`、`InvMove: Grim / Grim2Bypass`、`Velocity: Grim / Grim2 / GrimReduce / GrimTest`、`ArmorBreakerGrimReach`、`PacketBreak`、`GrimRotation`、`GrimPlaceComponent` 等。
+
+### 40.2 对照结论
+
+大部分手法已被此前 29 轮新增或上游的检测覆盖：
+
+| 样本手法 | 已覆盖的检测 |
+| --- | --- |
+| `GrimNoSlow` 每 tick `C09(B)`+`C09(A)` 双切槽 | `HeldSlotRoundTripCycle`（6 tick 内累计 3 次往返） |
+| `Grim19NoSlow` 每 tick 副手 `USE_ITEM` | `UseItemRestart`（同手无释放重发 ≥3） |
+| `Grim2Speed` / `GrimSpeed` / `OldGrimSpeed` 实体推挤 `moveFlying(0.07)` / 额外飞行包 / 交替 groundSpoof | `CollisionSpeedBoost`、`FlyingPacketBurst`、`GroundSpoof`、`Timer`、Simulation |
+| `Grim3Flight` / `EdgeGrimFlight` / `Grim2Flight` / `GrimResyncNoFall` 无鞘翅或高频重复 `START_FALL_FLYING` | `FlyElytraAbuse`；0.24919 高度锁 → `FlyYSig` |
+| `GrimServer19NoFall` 落地伪造 onGround | `GroundSpoof`、`NoFall` |
+| `GrimPhase` 释放 ±5000 / desync | `PhaseTeleportPair`、`PositionSpike`、`MovementBlinkPulse` |
+| `GrimLongJump` Timer×2 + 20 个 `StatusOnly` 空包 + 空中 0.42 抛升 | `Timer`、`FlyingPacketBurst`、`FlyingToggleFlood` |
+| `Grim2Velocity` ±0.001 双轴角度噪声 | `SubPixelRotationNoise` |
+| `GrimSpectateDisabler` 回 `Pong(0)` / 扣 S08+ping | `TransactionBypass`、`TransactionStarve`、`TeleportConfirmStarve` |
+| `AcaDisabler` ACA Fast Switch（同 tick 逐格步进） | `HeldSlotIntermediateChain` |
+| `PacketBreak` / `Disabler: Speed Mine` / `NoWeb` / `NoFluid` | `DigActionSequence` |
+| Opal `SpoofNoFall`（落地前 `onGround=true` 或恒 `false`） | `GroundSpoof`、`NoFall` |
+| Opal `Blink` / `WatchdogNoFall`（进出包同时 block） | `TransactionStarve`、`MovementBlinkPulse` |
+| Opal `FastUse`（本地 use cooldown=0） | `FastPlace`、`UseItemFlood` |
+| Opal Criticals / Velocity / KillAura 等常规 PVP 模块 | `FakeCritPacket`、`GroundRiseCriticals`、`CriticalsAttackSync`、`Reach`、`AttackFlood` 等 |
+
+对照后确认两个盲区，本轮各加一个检测。
+
+### 40.3 NoSlowAlternation（`checks/impl/movement/NoSlowAlternation.java`）
+
+覆盖 Moonlight `NoSlow: Grim30`（Prime 系）。该模式在本地**隔一个 tick 取消一次减速**（`cancelledLast = !cancelledLast`，注释直言「永远不会连续两 tick 不减速」），并强制疾跑，企图让原版 `NoSlow` 依赖「连续两次 `bestOffset > 0.001`」的判据永远不满足；`SprintC` 也同样是两 tick 判据且默认属于 experimental。
+
+- 实现：`PostPredictionListener`，只在 `player.packetStateData.isSlowedByUsingItem()` 时统计 `predictionComplete.getOffset() >= min-offset (0.01)` 的「高偏移 tick」；维护最近 `window-ticks (24)` 个使用 tick 的布尔窗口；
+- 判据：窗口内高偏移次数 `>= min-high (5)`，**且最长连续高偏移长度 `<= 1`**（即严格交替形状；连续两次高偏移交给原版 `NoSlow` / `Simulation`，本检测不重复标记）；
+- 命中后 `flagWithSetback` 并清空窗口；使用状态结束、旁观、载具、滑翔、`disableGrim`、进服 5 秒宽限都会清空状态；
+- 阈值 0.01 是移动判定精度（~1e-4）的 100 倍，正常使用物品（含边跑边吃）预测偏移在 1e-4 以下，偶发网络卡顿只能产生孤立单次尖峰，无法在 24 个 tick 内凑出 5 个互不相邻的尖峰；
+- 配置（en/zh）：`min-offset: 0.01`、`min-high: 5`、`window-ticks: 24`、`join-grace-ms: 5000`、`setbackvl: 8`、`decay: 0.15`；`stableKey = grim.hardened.no_slow_alternation`。
+
+### 40.4 TeleportAcceptMissing（`checks/impl/badpackets/TeleportAcceptMissing.java`）
+
+覆盖 Moonlight `Velocity: Grim2` 的 **Fake S08**（收到服务端传送后直接本地 `setPos` 并取消该包处理）、`Disabler: Grim Spectate` 与 `Disabler: Miniblox` 的「扣住 S08 再补发位置」形状：客户端吞掉（或伪造）服务端传送、从不按协议回复 `TELEPORT_CONFIRM`，但继续发送移动包。
+
+- 协议依据：1.9 起客户端收到 `PLAYER_POSITION_AND_LOOK` 要回 `TELEPORT_CONFIRM(id)`，1.19.4 起无条件携带 id。TCP 有序性保证服务端既然已收到该传送之后的移动包，客户端的确认包一定已在其出站流里；缺失只能是刻意抑制——与延迟、丢包无关；
+- 实现：`PacketSendListener` 记录每个 `PLAYER_POSITION_AND_LOOK` 的 teleportId（忽略负 id；15 秒过期；队列上限 `max-pending 8`，重复 id 去重）；`PacketReceiveListener` 收到 `TELEPORT_CONFIRM` 移除对应 id；每个飞行包给队首 `moves+1`，当 `moves >= min-moves (8)` 且 `age >= min-age-ms (400)` 时弹出并累加 `buffer`，连满 `min-buffer (2)` 次 `flagWithSetback`；
+- 豁免：1.19.4 以下客户端（Via 转换 id、1.8 无确认包）、`disableGrim`、进服 5 秒宽限；`min-buffer 2` 避免单个异常插件传送误报；
+- 覆盖到此前只检查「未确认且漂移 ≥0.5 格持续 2 秒」的 `TeleportConfirmStarve` 抓不到的原地 fake S08 场景（本地 `setPos` 到目标后漂移接近 0）；
+- 配置（en/zh）：`min-moves: 8`、`min-age-ms: 400`、`min-buffer: 2`、`max-pending: 8`、`join-grace-ms: 5000`、`setbackvl: 10`、`decay: 0.15`；`stableKey = grim.hardened.teleport_accept_missing`。
+
+两项均已注册进 `CheckManager`、`PunishmentManager.HARDENED_CHECKS` 与 en/zh `punishments.yml` 的 `Hardened` 组；配置 en/zh 双份。
+
+### 40.5 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r8.py` | **27/27 通过**（交替高偏移标记、连续高偏移不重复标、正常使用安全、3 个孤立尖峰安全、使用中断清零、进服宽限、旁观/滑翔/载具豁免、插入连续高后窗口抑制、滑窗后恢复可标、阈值边界、超窗尖峰安全；原版 confirm 安全、单次漏 confirm 缓冲、两次漏 confirm 标记、阈值内迟到 confirm 安全、错误 id 不清除、旧客户端豁免、宽限、age 门限、负 id 忽略、多待确认顺序、队列上限、15s 过期、待机后迟到 confirm 安全） |
+| 回归 | `sim_report.py` 34/34、`sim_r7.py` 30/30、`sim_hunt.py` 19/19、`sim_r6.py` 42/42、`sim_r5.py` ALL PASS |
+| `:common:test` | BUILD SUCCESSFUL |
+| `:bukkit:shadowJar` | BUILD SUCCESSFUL |
+| 产物 | `grimac-bukkit-2.3.74-4be6b30.jar`，13,459,834 字节，SHA-256 `96eb530c608a6749494782562f3ce9dc287c16c25df075933652ba45cc1638aa` |
+| 检测类总数 | 212（上游 127 + 自定义 85），`@CheckData` 重名 0，`stableKey` 重名 0 |
+| `HARDENED_CHECKS` | 86 项，无重复、无失配 |
+| YAML / jar | en/zh config、punishments 解析通过，`unzip -t` 通过，两个新检测类与配置段均在包内 |
+
+> 沙箱无真实 Minecraft 服务端/客户端，本轮仍为编译、配置、字节码与纯逻辑仿真验证，未在实服运行。
+
+---
+
+## 四十一、Meteor Client（彗星端）分析轮（第三十一轮）
+
+### 41.1 样本
+
+| 仓库 | 说明 | 规模 |
+| --- | --- | --- |
+| `MeteorDevelopment/meteor-client` | 国内社区常称「彗星端」，Fabric 无政府服务器工具端，Apache/MIT 开源，4071 ★ | 951 个 Java 文件，7.6 MB |
+
+源码已下载到 `/root/clients/r9/meteor-client/`。它的定位是 2b2t 类无政府服工具端（KillAura、Velocity、Scaffold 等常规模块较为基础），与 Grim 直接相关的只有 4 处 `Grim` 字样，但对 Grim 有明确的绕过开关和若干发包级技巧。
+
+### 41.2 对照结论
+
+| 样本手法 | 已覆盖的检测 |
+| --- | --- |
+| `SpeedMine: Grim Bypass`（Grim issue #1296）：`STOP_DESTROY_BLOCK` 后立即对 `pos.above()` 补发 `ABORT_DESTROY_BLOCK` | `DigActionSequence`（对未 START 的位置发 ABORT，两次即标记，此前 Round 28 已加入） |
+| `SpeedMine: Damage` 在进度 + 单 tick 破坏量 ≥ 0.7 时直接把客户端进度设为 1.0（提前约 30% 完成） | `FastBreak`（累计领先时间 > 1000ms 标记；慢方块首个即触发） |
+| `Critical` 的 Packet/UpdatedNCP/OldNCP/Jump/MiniJump 各模式 | 见 41.4，其中「先回弹、后攻击」顺序此前是盲区 |
+| `NoFall` Packet（下落时改写 `onGround=true`）/ NoGround（恒 false） | `GroundSpoof`（预测与声称不一致）、`NoFall`（Simulation） |
+| `NoFall` Place / AirPlace（落地前放水桶/方块、自动对准） | 原版合法交互，不需检测；自动对准由旋转/放置类检测覆盖 |
+| `Velocity` 取消击退、爆炸/液体/实体推挤、`blocks` 防挤出 | `Velocity`、`ExplosionHandler`、`KnockbackHandler`、Simulation 系列 |
+| `Flight: Velocity/Abilities`，`anti-kick` 每包把 Y 压到 `lastPacketY - 0.03130` | Simulation、`HoverMotionY`（空中连续 12 tick 近零垂直位移） |
+| `Blink`（缓存移动包后一次性倾倒） | `PacketBufferFlush`、`FlyingPacketBurst`、`MovementBlinkPulse` |
+| `FastUse`（use cooldown=0） | `UseItemFlood`、`ReleaseUseFlood`、`UseItemRestart` |
+| `AutoTotem` / `AutoArmor` / `AttributeSwap` / `MiddleClickExtra` 的快速切槽 | `HeldSlotBurstCycle`、`HeldSlotRoundTripCycle`、`HeldSlotIntermediateChain`、`ItemUseInventoryClick` |
+| `InstantRebreak`（对同方块每 tick 重发 `STOP_DESTROY_BLOCK`，无 START） | `DigActionSequence`（finish-without-start） |
+| `Scaffold`（BlockUtils.place 旋转 + 切槽 + 放置） | `RotationPlace`、`PositionPlace`、`FastPlace`、`BridgeCadence`、`ScaffoldPathLock` 等 |
+| `Reach`（方块/实体各 +1 格） | `Reach`、`FarPlace`、`FarBreak` |
+| `GhostHand`（沿视线无视墙体寻找容器并打开） | 见 41.3，**此前无检测** |
+| `Nuker`（`AnchorAura` 等也用 `inside=true`） | `inside` 标志伪造部分由 41.3 同时覆盖 |
+
+核对后确认两个盲区，本轮各补一个检测。
+
+### 41.3 InteractThroughWall（`checks/impl/combat/InteractThroughWall.java`）
+
+覆盖 Meteor `GhostHand`（「Opens containers through walls」）：沿玩家当前视线向前逐格扫描最多 `blockInteractionRange`（4.5 格），找到第一个带方块实体的方块（箱子、熔炉、木桶等）就构造 `new BlockHitResult(center, UP, pos, true)` 并调用 `BlockUtils.interact`，既不检查墙体遮挡，也把 `inside` 标志硬编码为 `true`。
+
+- 协议依据一（inside 标志）：原版 `BlockGetter.clip` 只有在射线起点（眼睛）位于方块碰撞箱内部时才会返回 `inside=true`；`ServerboundUseItemOnPacket` 原样携带该布尔值。源码里 `Nuker`、`AnchorAura` 也使用 `inside=true`，Grim 此前只把 `isInside` 存进 `BlockPlace` 而从未校验；
+- 协议依据二（视线遮挡）：原版客户端先做方块射线再选交互目标，射线停在第一个有碰撞箱的方块；隔着完整不透明立方体点击后方容器在正常客户端上不可能发生，与旋转如何伪造无关；
+- 实现：`PacketReceiveListener` 监听 `PLAYER_BLOCK_PLACEMENT`，目标为空气/未加载方块时跳过；① 若包内 `inside` 为 true 且所有可能眼高都不在目标方块 1×1×1 包围盒（外扩 `inside-tolerance 0.25`）内，记一次「inside-flag」违规；② 否则在距离 0.8..5.0 格时检查遮挡：从每个眼高向目标方块内侧 9 个采样点（中心 + 8 角，0.1/0.9 内缩）连线，以 0.2 格步长采样，只把完整不透明立方体当作遮挡物（玻璃/染色玻璃/玻璃板/树叶/冰/信标/粘液块/屏障/水/岩浆跳过，半砖、栅栏、门、箱子等非完整方块不算），跳过距眼 0.6 格内与目标前 0.25 格内的采样，排除目标自身；所有眼高、所有连线都被挡时才记「occluded」违规；
+- 缓冲：`min-hits 3`、`window-ms 10000`、`flag-cooldown-ms 3000`、`join-grace-ms 5000`，旁观者跳过；单次幽灵方块/延迟不同步不会触发；
+- 配置：`max-distance 4.5`、`step 0.2`、`inside-tolerance 0.25`、`setbackvl 8`、`decay 0.15`；`stableKey = grim.hardened.interact_through_wall`。
+
+### 41.4 CriticalsAfterRestore（`checks/impl/groundspoof/CriticalsAfterRestore.java`）
+
+覆盖 Meteor `Criticals` 的 Packet / OldNCP 模式以及重锤「smash attack」：先在同一 tick 内发一组位置包上抬再回弹到原坐标，**之后**才发送攻击包。
+
+```text
+Packet    : Pos(y+0.0625)  -> Pos(y)                         -> ATTACK
+OldNCP    : Pos(y+0.11)    -> Pos(y+0.1100013579) -> Pos(y+0.0000013579) -> ATTACK
+Mace smash: Pos(y) -> Pos(y+1.501+extraHeight 最多 100) -> Pos(y) -> ATTACK
+```
+
+- 与现有检测的差别：`FakeCritPacket` 要求攻击发生在「偏移包与回弹包之间」（`lastAttackMs >= lastTime && <= now`）；Meteor 的回弹在攻击之前，攻击到来时窗口已关闭。`GroundRiseCriticals` 与 `CriticalsAttackSync` 都要求上抬包 `onGround=true`，而 Meteor 的 `ServerboundMovePlayerPacket.Pos(..., false, false)` 恒发 `onGround=false`；
+- 实现：跟踪同一段静止基线（水平位移不超过 `horizontal-tolerance 0.03`、总时长不超过 `max-window-ms 200`）；记录窗口内最大上抬 `rise`，当 `rise ∈ [1e-6, 128]` 且当前 Y 回到基线 `restore-tolerance 0.002` 以内时登记一个待攻击窗口（`attack-window-ms 120`）；窗口内收到攻击包（`AttackPacketUtil.isAttack`，兼容 1.8 与 1.9+ 攻击包）计一次命中；命中前若位置再次偏离基线则清除待攻击状态；
+- 阈值说明：下界 `1e-6` 覆盖 Packet(0.0625)、OldNCP(0.11) 与重锤(1.501+)，UpdatedNCP 的 `8e-7` 刻意留给 `MicroYOffset`（其一次攻击两步 8e-7，第三次即达到 required-hits 3）；上界 128 容纳重锤 `extraHeight` 滑块最大值 100；
+- 防误判：水平必须静止、`max-window-ms 200` 内完成上抬与回弹（真实跳跃往返约 700ms 且带水平位移）、`min-hits 2`、`reset-ms 5000`、`flag-cooldown-ms 1500`；创造/旁观、载具、滑翔、水/岩浆、传送、进服 5 秒宽限全部清空状态；
+- 配置：`min-offset 0.000001`、`max-offset 128.0`、`restore-tolerance 0.002`、`horizontal-tolerance 0.03`、`max-window-ms 200`、`attack-window-ms 120`、`min-hits 2`、`reset-ms 5000`、`flag-cooldown-ms 1500`、`join-grace-ms 5000`、`setbackvl 8`、`decay 0.15`；`stableKey = grim.hardened.criticals_after_restore`。
+
+两项均已注册进 `CheckManager`、`PunishmentManager.HARDENED_CHECKS` 与 en/zh `punishments.yml` 的 `Hardened` 组；配置 en/zh 双份。
+
+### 41.5 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r9.py` | **40/40 通过**（CriticalsAfterRestore 22 项：Packet 两次命中标记、单次仅缓冲、重锤 6.501、OldNCP 三段、UpdatedNCP 8e-7 忽略、攻击先于回弹不误判、正常行走/真实跳跃、移动清除 pending、超时攻击忽略、向下偏移忽略、水平漂移、传送/滑翔/水/载具重置、创造/旁观豁免、进服宽限、冷却与再触发、空闲重复包不重复计数；InteractThroughWall 18 项：GhostHand inside=true 三次标记、inside=false 纯遮挡标记、两次仅缓冲、可见容器安全、眼在方块内允许 inside、隔 1.3 格 inside 标记、玻璃不遮挡、半砖不遮挡、部分可见安全、超距跳过、空气跳过、旁观豁免、载具跳过遮挡、进服宽限、窗口过期、冷却、多眼高保守判定） |
+| 回归 | `sim_report.py` 34/34、`sim_r8.py` 27/27、`sim_r7.py` 30/30、`sim_hunt.py` 19/19、`sim_r6.py` 42/42、`sim_r5.py` ALL PASS |
+| `:common:test` | BUILD SUCCESSFUL |
+| `:bukkit:shadowJar` | BUILD SUCCESSFUL |
+| 产物 | `grimac-bukkit-2.3.74-4be6b30.jar`，13,469,831 字节，SHA-256 `f4dc96402ef086965b2974cab7453b44faf6f9ccd669f89c4f76d9b094b0404c` |
+| 检测类总数 | 214（上游 127 + 自定义 87），`@CheckData` 重名 0，`stableKey` 重名 0 |
+| `HARDENED_CHECKS` | 88 项，无重复、无失配 |
+| YAML / jar | en/zh config（124 个顶层键）、punishments 解析通过，`unzip -t` 通过，两个新检测类与配置段均在包内 |
+
+> 沙箱无真实 Minecraft 服务端/客户端，本轮仍为源码分析、编译、配置、字节码与纯逻辑仿真验证，未在实服运行。

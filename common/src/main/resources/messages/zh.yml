@@ -129,3 +129,12 @@ grim-history-check-count: "&f%check_name%&7 x&c%count%"
 # 模式标记 — 参见 config.yml 顶部的注释。
 config-flavor: V2
 config-version: 2
+# ---- 玩家编号 + /rp 举报 ----
+report-number: "%prefix% &f你的举报编号是 &b#%number%&f，使用 &b/rp %number% &f举报玩家。"
+report-list-header: "%prefix% &f在线玩家列表（使用 &b/rp <编号> [理由]&f 举报）："
+report-list-entry: "&b#%number% &f%player%"
+report-list-empty: "%prefix% &7当前没有已编号的在线玩家。"
+report-not-found: "%prefix% &c编号 #%number% 没有对应的在线玩家。"
+report-self: "%prefix% &c你不能举报自己。"
+report-cooldown: "%prefix% &c请等待 %seconds% 秒后再举报。"
+report-success: "%prefix% &f已举报 &b%player% &7(#%number%)&f，其 VL 增加 &c%vl%&f。"

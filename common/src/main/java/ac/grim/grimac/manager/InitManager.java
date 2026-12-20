@@ -53,6 +53,7 @@ public class InitManager {
                 .add(new CommandRegister(GrimAPI.INSTANCE.getCommandService()))
                 .add(new UpdateChecker())
                 .add(new PacketLimiter())
+                .add(GrimAPI.INSTANCE.getPlayerNumberManager())
                 .add(GrimAPI.INSTANCE.getAlertManager())
                 .add(GrimAPI.INSTANCE.getDiscordManager())
                 .add(GrimAPI.INSTANCE.getSpectateManager())

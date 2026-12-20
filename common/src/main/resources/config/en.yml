@@ -896,6 +896,19 @@ UseItemRestart:
   setbackvl: 6
   decay: 0.15
 
+DigActionSequence:
+  # How long a START_DIGGING still counts as the active dig for a later ABORT/FINISH.
+  max-start-age-ms: 30000
+  # Window for "restart right after finish" / "cancel after finish" / "finish after abort".
+  sequence-window-ms: 100
+  # Number of violations (within buffer-window-ms) required before flagging.
+  min-buffer: 2
+  buffer-window-ms: 8000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15
+
 CollisionSpeedBoost:
   # Horizontal speed (blocks/tick) above the vanilla ground sprint cap (0.2873).
   min-speed: 0.31
@@ -1180,3 +1193,101 @@ suspicion-tiers:
 # Skyrim (Alien derivative) Stuck: one packet throws the player 10,000 blocks out (C04 x+10000)
 # and then cancels every following C03. Vanilla moves at most ~10 blocks/tick (creative flight)
 # or ~30 (elytra); server teleports are skipped through lastPacketWasTeleport.
+
+# ---- Player numbering + /rp player report ----
+report:
+  # VL added to the reported player each time someone reports them with /rp <number>.
+  vl: 5
+  # Per-reporter cooldown between reports, in milliseconds.
+  cooldown-ms: 30000
+  # Tell a player their assigned report number when they join.
+  announce-number: true
+
+# Violation source used by /rp. One report adds one flag here plus report.vl - 1 bonus VL.
+PlayerReport:
+  setbackvl: 10
+  decay: 0.0
+
+# CrossSine Flight "GrimDamage": after an explosion packet the client teleports +50/+50 in one
+# movement packet. Vanilla explosion knockback is <= ~2.6 blocks/tick; a 12+ block single-packet
+# horizontal jump within 300ms of an explosion is impossible (server teleports are skipped).
+ExplosionTeleport:
+  min-blocks: 12.0
+  explosion-window-ms: 300
+  flag-cooldown-ms: 3000
+  join-grace-ms: 5000
+  setbackvl: 10
+  decay: 0.1
+
+# glazed / marlowwwclient AimAssist "Grim AC v3 bypass": zero-mean random yaw noise (0.5 deg)
+# each tick with <= 2.5 deg max turn. Detects a full window of small deltas that flip sign on
+# most packets with a random (non-constant) magnitude spread while the player is attacking.
+RotationDitherNoise:
+  window-size: 20
+  min-flips: 12
+  min-step: 0.02
+  max-step: 3.0
+  min-magnitude-spread: 0.08
+  attack-window-ms: 1000
+  flag-cooldown-ms: 2000
+  join-grace-ms: 5000
+  setbackvl: 5
+  decay: 0.15
+
+# MoonLight NoSlow "Grim30": alternates cancelled and slowed ticks so the stock NoSlow check
+# (which needs two consecutive off-threshold predictions) never fires. Flags a window of
+# item-use predictions where at least min-high ticks exceed min-offset and no two spikes
+# are consecutive (the steady pattern is left to NoSlow / Simulation).
+NoSlowAlternation:
+  min-offset: 0.01
+  min-high: 5
+  window-ticks: 24
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15
+
+# MoonLight Velocity "Grim2" Fake S08 / Disabler "Spectate" / "Miniblox": the client cancels the
+# incoming teleport (or replays only its position) and never answers it with TELEPORT_CONFIRM.
+# 1.19.4+ clients must confirm every server teleport before sending further movement; flag
+# when min-moves movement packets arrive for an unconfirmed teleport older than min-age-ms.
+TeleportAcceptMissing:
+  min-moves: 8
+  min-age-ms: 400
+  min-buffer: 2
+  max-pending: 8
+  join-grace-ms: 5000
+  setbackvl: 10
+  decay: 0.15
+
+# Meteor Client GhostHand / Nuker: interacts with containers through walls. Vanilla only sends
+# the inside-block flag when the eye is inside the clicked block, and its block raytrace always
+# stops at the first solid block. Flags a falsified inside flag, or a target whose every sight
+# line from the eye is blocked by full opaque cubes.
+InteractThroughWall:
+  max-distance: 4.5
+  step: 0.2
+  inside-tolerance: 0.25
+  min-hits: 3
+  window-ms: 10000
+  flag-cooldown-ms: 3000
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15
+
+# Meteor Client Criticals "Packet" / "OldNCP" / mace smash: sends a same-tick position yoyo
+# (up 0.0625 / 0.11 / 1.501+ blocks, then restored) and ONLY THEN sends the attack. Existing
+# FakeCritPacket matches the opposite order (attack between excursion and restore), and
+# GroundRiseCriticals / CriticalsAttackSync need onGround=true while Meteor sends false.
+CriticalsAfterRestore:
+  min-offset: 0.000001
+  max-offset: 128.0
+  restore-tolerance: 0.002
+  horizontal-tolerance: 0.03
+  max-window-ms: 200
+  attack-window-ms: 120
+  min-hits: 2
+  reset-ms: 5000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15

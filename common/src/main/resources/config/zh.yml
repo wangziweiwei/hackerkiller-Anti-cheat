@@ -914,6 +914,19 @@ UseItemRestart:
   setbackvl: 6
   decay: 0.15
 
+DigActionSequence:
+  # START_DIGGING 在该时间窗内仍算作当前挖掘，超过则视为未知
+  max-start-age-ms: 30000
+  # “结束后立刻重开 / FINISH 后 ABORT / ABORT 后 FINISH”的判定时间窗
+  sequence-window-ms: 100
+  # 在 buffer-window-ms 内累计多少次违规后才标记
+  min-buffer: 2
+  buffer-window-ms: 8000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15
+
 CollisionSpeedBoost:
   # 超过原版地面疾跑上限（0.2873 格/tick）的水平速度阈值
   min-speed: 0.31
@@ -1193,3 +1206,96 @@ suspicion-tiers:
 
 # Skyrim(Alien 四改) Stuck：单包把坐标甩出上万格（C04 x+10000），随后取消所有 C03。
 # 原版单 tick 位移上限约 10 格（创造飞行）/ 30 格（鞘翅），服务器传送由 lastPacketWasTeleport 跳过。
+
+# ---- 玩家编号 + /rp 举报系统 ----
+report:
+  # 每次通过 /rp <编号> 举报，给被举报玩家增加的 VL 值
+  vl: 5
+  # 同一举报人的举报冷却时间（毫秒）
+  cooldown-ms: 30000
+  # 玩家进服时向其显示自己的举报编号
+  announce-number: true
+
+# /rp 使用的违规来源：一次举报增加 1 点该检查 VL，其余 report.vl - 1 点并入可疑度奖励 VL
+PlayerReport:
+  setbackvl: 10
+  decay: 0.0
+
+# CrossSine Flight "GrimDamage"：收到爆炸包后在单个移动包内瞬移 +50/+50。
+# 原版爆炸水平击退 <= 约 2.6 格/tick；爆炸后 300ms 内单包水平位移 >= 12 格不可能（服务器传送跳过）。
+ExplosionTeleport:
+  min-blocks: 12.0
+  explosion-window-ms: 300
+  flag-cooldown-ms: 3000
+  join-grace-ms: 5000
+  setbackvl: 10
+  decay: 0.1
+
+# glazed / marlowwwclient AimAssist "Grim AC v3 bypass"：每 tick 对 yaw 叠加零均值随机噪声（0.5 度），
+# 单 tick 最大转角 2.5 度。检测攻击期间连续小角度旋转中有大量方向翻转、且幅度呈随机分布（非常量）的窗口。
+RotationDitherNoise:
+  window-size: 20
+  min-flips: 12
+  min-step: 0.02
+  max-step: 3.0
+  min-magnitude-spread: 0.08
+  attack-window-ms: 1000
+  flag-cooldown-ms: 2000
+  join-grace-ms: 5000
+  setbackvl: 5
+  decay: 0.15
+
+# MoonLight NoSlow "Grim30"：隔一 tick 取消一次物品使用减速，专躲需要连续两 tick 才判定的
+# 原版 NoSlow。当窗口内的物品使用预测偏移中，至少 min-high 个 tick 超过 min-offset 且
+# 没有任何连续两次偏高（连续偏高留给 NoSlow / Simulation）时标记。
+NoSlowAlternation:
+  min-offset: 0.01
+  min-high: 5
+  window-ticks: 24
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15
+
+# MoonLight Velocity "Grim2" 的 Fake S08 / Disabler "Spectate" / "Miniblox"：客户端取消服务端
+# 传送包（或只补发自身位置）且从不回 TELEPORT_CONFIRM。1.19.4+ 客户端必须先确认每个服务端传送
+# 才能继续发包；当一个未确认的传送已等待超过 min-age-ms 且陆续收到 min-moves 个移动包时标记。
+TeleportAcceptMissing:
+  min-moves: 8
+  min-age-ms: 400
+  min-buffer: 2
+  max-pending: 8
+  join-grace-ms: 5000
+  setbackvl: 10
+  decay: 0.15
+
+# Meteor Client 彗星端的 GhostHand / Nuker：隔墙与容器交互。原版只有在眼睛位于被点击方块内部时
+# 才发送 inside 标志，且方块射线总是停在第一个实心方块。标记伪造的 inside 标志，或从眼睛到目标的
+# 所有视线都被完整不透明方块挡住的情况。
+InteractThroughWall:
+  max-distance: 4.5
+  step: 0.2
+  inside-tolerance: 0.25
+  min-hits: 3
+  window-ms: 10000
+  flag-cooldown-ms: 3000
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15
+
+# Meteor Client 彗星端 Criticals 的 Packet / OldNCP / 重锤砸击：同一 tick 内先上抬
+# （0.0625 / 0.11 / 1.501+ 格）再回弹到原位，然后才发送攻击包。现有 FakeCritPacket 匹配的是相反
+# 顺序（上抬与回弹之间攻击），GroundRiseCriticals / CriticalsAttackSync 要求上抬包 onGround=true，
+# 而 Meteor 发送的是 false。
+CriticalsAfterRestore:
+  min-offset: 0.000001
+  max-offset: 128.0
+  restore-tolerance: 0.002
+  horizontal-tolerance: 0.03
+  max-window-ms: 200
+  attack-window-ms: 120
+  min-hits: 2
+  reset-ms: 5000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.15

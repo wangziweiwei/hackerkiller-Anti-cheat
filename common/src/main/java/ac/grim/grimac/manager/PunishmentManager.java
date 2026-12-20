@@ -37,8 +37,7 @@ public class PunishmentManager implements ConfigReloadable {
             "AimGeometricConvergence", "AimSubMouseStep", "SilentRotationSpoof", "RotationGridNoise", "YawFullTurnOffset", "VelocityAttackAbuse",
             "HoverMotionY", "KeepSprintB", "InventoryPacketDesync", "FastPlace", "BridgeCadence", "ScaffoldPathLock",
             "TellyRotationPhase", "NoWebSequenceAbuse", "HeldSlotIntermediateChain", "NoFallDescentSpoof",
-            "VelocityDigExempt", "UseItemRestart", "CollisionSpeedBoost"
-    );
+            "VelocityDigExempt", "UseItemRestart", "CollisionSpeedBoost", "DigActionSequence", "PlayerReport", "ExplosionTeleport", "RotationDitherNoise", "NoSlowAlternation", "TeleportAcceptMissing", "InteractThroughWall", "CriticalsAfterRestore");
 
     private final GrimPlayer player;
     /** VL 分级头顶标记 + 阶梯封禁（疑似外挂 1h / 外挂 1d / 超级暴力 30d）。 */
