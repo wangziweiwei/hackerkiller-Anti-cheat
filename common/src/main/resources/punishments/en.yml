@@ -220,6 +220,8 @@ Punishments:
       - "TeleportConfirmStarve"
       # Round 30: elytra / aim / sprint gaps
       - "FlyElytraAbuse"
+      - "ElytraDeployDesync"
+      - "SlotSyncEcho"
       - "AimSnapTracking"
       - "SprintToggleSpam"
       - "ElytraYSpike"

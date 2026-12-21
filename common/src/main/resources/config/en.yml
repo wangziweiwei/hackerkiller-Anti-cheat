@@ -311,6 +311,16 @@ FlyElytraAbuse:
   setbackvl: 3
   decay: 0.2
 
+# LBNG NextGen AutoMace: tryToStartFallFlying() + an explicit send emit two
+# START_FALL_FLYING actions in the same tick. A vanilla client sends one per glide.
+
+ElytraDeployDesync:
+  window-ms: 50
+  min-pairs: 2
+  join-grace-ms: 5000
+  setbackvl: 4
+  decay: 0.2
+
 # Unloaded-chunk coordinate jump (LiquidBounce "FlyGrim2359")
 
 FlyUnloadedChunk:
@@ -758,6 +768,18 @@ AutoGappleBurst:
   burst-window-ms: 100
   min-burst: 12
   max-position-packets: 2
+  setbackvl: 6
+  decay: 0.15
+
+# LBNG NextGen NoSlotSet: cancels the server's SetHeldSlot and immediately echoes a
+# C09 with the silent-hotbar slot. Vanilla adopts a server slot sync locally and never
+# answers it with a C09, so a tight server-then-client slot coupling is conclusive.
+
+SlotSyncEcho:
+  echo-window-ms: 80
+  eval-window-ms: 2000
+  min-echoes: 2
+  join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15
 

@@ -331,6 +331,16 @@ FlyElytraAbuse:
   setbackvl: 3
   decay: 0.2
 
+# LBNG NextGen AutoMace：tryToStartFallFlying() 与显式 send 在同一 tick 发出两次
+# START_FALL_FLYING。原版客户端每次滑翔只发一次。
+
+ElytraDeployDesync:
+  window-ms: 50
+  min-pairs: 2
+  join-grace-ms: 5000
+  setbackvl: 4
+  decay: 0.2
+
 # 未加载区块坐标跳变（LiquidBounce "FlyGrim2359"）
 
 FlyUnloadedChunk:
@@ -773,6 +783,17 @@ AutoGappleBurst:
   burst-window-ms: 100
   min-burst: 12
   max-position-packets: 2
+  setbackvl: 6
+  decay: 0.15
+
+# LBNG NextGen NoSlotSet：拦截服务端 SetHeldSlot 并立刻用静默槽位回声一个 C09。
+# 原版客户端在本地采用服务端槽位，绝不会用 C09 回应，因此「服务端同步后紧跟客户端 C09」是确定性签名。
+
+SlotSyncEcho:
+  echo-window-ms: 80
+  eval-window-ms: 2000
+  min-echoes: 2
+  join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15
 

@@ -141,6 +141,8 @@ Punishments:
       - "PacketBufferFlush"
       - "FlyUnloadedChunk"
       - "FlyElytraAbuse"
+      - "ElytraDeployDesync"
+      - "SlotSyncEcho"
       - "FlyStationaryPacket"
       - "FlyingPacketBurst"
       - "AutoGappleBurst"
