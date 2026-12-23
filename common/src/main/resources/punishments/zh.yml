@@ -143,6 +143,7 @@ Punishments:
       - "FlyElytraAbuse"
       - "ElytraDeployDesync"
       - "SlotSyncEcho"
+      - "ClickActionSandwich"
       - "FlyStationaryPacket"
       - "FlyingPacketBurst"
       - "AutoGappleBurst"

@@ -39,7 +39,9 @@ public class CheatPayloadChannel extends Check implements PacketReceiveListener 
     private static final List<String> DEFAULT_CHANNELS = Arrays.asList(
             "woshijiejue",   // BetterMyau NoSlow PREDICTION
             "sbhyt",         // BetterMyau NoSlow HYTBW32
-            "\u8bb8\u9526\u826f"   // 许锦良 - BetterMyau NoSlow GRIM
+            "\u8bb8\u9526\u826f",   // 许锦良 - BetterMyau NoSlow GRIM
+            "minecraft:test", // EdMoonlight b20261222 NoSlowdown HYT / InventoryUtil.swap DiscardedPayload
+            "test:test"       // EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
     );
 
     private List<String> banned = DEFAULT_CHANNELS;

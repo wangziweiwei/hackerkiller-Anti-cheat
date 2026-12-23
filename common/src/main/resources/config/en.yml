@@ -751,9 +751,11 @@ ModListAudit:
 
 CheatPayloadChannel:
   banned-channels:
-    - "woshijiejue"
-    - "sbhyt"
-    - "许锦良"
+    - "woshijiejue"     # BetterMyau NoSlow PREDICTION
+    - "sbhyt"           # BetterMyau NoSlow HYTBW32
+    - "许锦良"            # BetterMyau NoSlow GRIM
+    - "minecraft:test"  # EdMoonlight b20261222 NoSlowdown HYT / InventoryUtil.swap DiscardedPayload
+    - "test:test"       # EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
   setbackvl: 10
   decay: 0.05
 
@@ -780,6 +782,17 @@ SlotSyncEcho:
   eval-window-ms: 2000
   min-echoes: 2
   join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
+# OpenHachimi Disabler multiActionsC: wraps every ClickSlot with an opposite
+# sprint/sneak entity-action toggle to desync the server's inventory/sprint state.
+# Vanilla never emits an opposite toggle immediately before AND after one click.
+
+ClickActionSandwich:
+  sandwich-window-ms: 30
+  eval-window-ms: 2000
+  min-sandwiches: 3
   setbackvl: 6
   decay: 0.15
 

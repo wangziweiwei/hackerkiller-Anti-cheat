@@ -767,9 +767,11 @@ ModListAudit:
 
 CheatPayloadChannel:
   banned-channels:
-    - "woshijiejue"
-    - "sbhyt"
-    - "许锦良"
+    - "woshijiejue"     # BetterMyau NoSlow PREDICTION
+    - "sbhyt"           # BetterMyau NoSlow HYTBW32
+    - "许锦良"            # BetterMyau NoSlow GRIM
+    - "minecraft:test"  # EdMoonlight b20261222 NoSlowdown HYT / InventoryUtil.swap DiscardedPayload
+    - "test:test"       # EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
   setbackvl: 10
   decay: 0.05
 
@@ -794,6 +796,17 @@ SlotSyncEcho:
   eval-window-ms: 2000
   min-echoes: 2
   join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
+# OpenHachimi Disabler multiActionsC：在每个 ClickSlot 前后各夹一个相反的疾跑/潜行
+# EntityAction 切换，使服务端的物品栏/疾跑预测状态与客户端失步。
+# 原版绝不会在单次背包点击的前后各发一个相反的切换包。
+
+ClickActionSandwich:
+  sandwich-window-ms: 30
+  eval-window-ms: 2000
+  min-sandwiches: 3
   setbackvl: 6
   decay: 0.15
 
