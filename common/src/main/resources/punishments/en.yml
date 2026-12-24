@@ -223,6 +223,7 @@ Punishments:
       - "ElytraDeployDesync"
       - "SlotSyncEcho"
       - "ClickActionSandwich"
+      - "DuplicateRotPlaceEcho"
       - "AimSnapTracking"
       - "SprintToggleSpam"
       - "ElytraYSpike"

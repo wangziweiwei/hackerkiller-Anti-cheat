@@ -144,6 +144,7 @@ Punishments:
       - "ElytraDeployDesync"
       - "SlotSyncEcho"
       - "ClickActionSandwich"
+      - "DuplicateRotPlaceEcho"
       - "FlyStationaryPacket"
       - "FlyingPacketBurst"
       - "AutoGappleBurst"

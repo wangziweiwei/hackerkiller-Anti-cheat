@@ -796,6 +796,21 @@ ClickActionSandwich:
   setbackvl: 6
   decay: 0.15
 
+# SilenceFix ("布吉岛" 1.20.1 Forge bundle) Disabler.GrimDuplicateRotPlace and
+# SilenceTelly.DuplicateRotPlace: emit an extra rotation-bearing movement packet in
+# the same tick right before each placement so Grim's DuplicateRotPlace delta chain
+# resets. Vanilla sends at most one rotation-bearing movement packet per tick, so
+# two same-tick look packets immediately followed by a placement cannot be legitimate.
+DuplicateRotPlaceEcho:
+  pair-window-ms: 20
+  place-window-ms: 35
+  eval-window-ms: 2000
+  min-events: 3
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
 # Unified auto-bridge / Scaffold path geometry (B5 / Skyrim / Kevin / Telly / TenSine).
 # Detects a rapid run of placements that are height-locked, equal-step, collinear and followed
 # by the player. Delay randomisation and 45-degree rotation do not change this geometry.

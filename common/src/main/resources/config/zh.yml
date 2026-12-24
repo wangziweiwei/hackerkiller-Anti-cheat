@@ -810,6 +810,20 @@ ClickActionSandwich:
   setbackvl: 6
   decay: 0.15
 
+# SilenceFix（「布吉岛」1.20.1 Forge 整合包）Disabler.GrimDuplicateRotPlace 与
+# SilenceTelly.DuplicateRotPlace：在同一 tick 内、每次放置前额外补发一个带旋转的移动包，
+# 打断 Grim 原生 DuplicateRotPlace 的旋转增量链。原版每 tick 最多发送一个带旋转的移动包，
+# 因此同 tick 双旋转包紧接放置包不可能由合法客户端产生。
+DuplicateRotPlaceEcho:
+  pair-window-ms: 20
+  place-window-ms: 35
+  eval-window-ms: 2000
+  min-events: 3
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
 # 统一自动搭桥 / Scaffold 路径几何（B5 / Skyrim / Kevin / Telly / TenSine）。
 # 检测连续快速放置中高度锁定、等步长、共线、且玩家沿线跟随的搭桥路径。
 # 随机延迟和 45 度旋转都改变不了这套几何特征。
