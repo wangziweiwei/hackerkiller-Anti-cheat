@@ -224,6 +224,7 @@ Punishments:
       - "SlotSyncEcho"
       - "ClickActionSandwich"
       - "DuplicateRotPlaceEcho"
+      - "BowChargeFlood"
       - "AimSnapTracking"
       - "SprintToggleSpam"
       - "ElytraYSpike"

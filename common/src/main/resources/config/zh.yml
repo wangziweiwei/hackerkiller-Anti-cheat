@@ -772,6 +772,7 @@ CheatPayloadChannel:
     - "许锦良"            # BetterMyau NoSlow GRIM
     - "minecraft:test"  # EdMoonlight b20261222 NoSlowdown HYT / InventoryUtil.swap DiscardedPayload
     - "test:test"       # EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
+    - "test"            # SilenceFix-hyt Disabler 1.8.9 空 payload 频道
   setbackvl: 10
   decay: 0.05
 
@@ -820,6 +821,17 @@ DuplicateRotPlaceEcho:
   eval-window-ms: 2000
   min-events: 3
   flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
+# NekoBanka / Spitter「科学发送拉弓包」与 SilenceFix 系快弓：在 RELEASE_USE_ITEM 前
+# 灌入大量空 C03 移动包（无位置、无旋转），让服务端在毫秒内把拉弓蓄力计满 20 tick。
+# FastBowPackets 只统计带旋转包，纯空 C03 洪泛会漏检；原版每 tick 最多发一个移动包。
+BowChargeFlood:
+  max-packets: 12
+  min-bare: 6
+  window-ms: 100
   join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15

@@ -41,7 +41,8 @@ public class CheatPayloadChannel extends Check implements PacketReceiveListener 
             "sbhyt",         // BetterMyau NoSlow HYTBW32
             "\u8bb8\u9526\u826f",   // 许锦良 - BetterMyau NoSlow GRIM
             "minecraft:test", // EdMoonlight b20261222 NoSlowdown HYT / InventoryUtil.swap DiscardedPayload
-            "test:test"       // EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
+            "test:test",      // EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
+            "test"            // SilenceFix-hyt Disabler 1.8.9 C17("test") empty payload on RELEASE_USE_ITEM cancel
     );
 
     private List<String> banned = DEFAULT_CHANNELS;

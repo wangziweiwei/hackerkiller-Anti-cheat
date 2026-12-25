@@ -756,6 +756,7 @@ CheatPayloadChannel:
     - "许锦良"            # BetterMyau NoSlow GRIM
     - "minecraft:test"  # EdMoonlight b20261222 NoSlowdown HYT / InventoryUtil.swap DiscardedPayload
     - "test:test"       # EdMoonlight b20261222 InventoryUtil.swap DiscardedPayload
+    - "test"            # SilenceFix-hyt Disabler 1.8.9 C17 empty payload
   setbackvl: 10
   decay: 0.05
 
@@ -807,6 +808,19 @@ DuplicateRotPlaceEcho:
   eval-window-ms: 2000
   min-events: 3
   flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
+# NekoBanka / Spitter "scientifically sent bow packets" and SilenceFix-style
+# fast bow: pad with bare C03 movement packets (no position, no rotation) right
+# before RELEASE_USE_ITEM to make the server count a full 20-tick bow charge in
+# milliseconds. FastBowPackets only counts rotation-bearing packets, so bare
+# C03 floods slipped through. Vanilla writes at most one movement packet per tick.
+BowChargeFlood:
+  max-packets: 12
+  min-bare: 6
+  window-ms: 100
   join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15
