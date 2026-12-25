@@ -836,6 +836,13 @@ BowChargeFlood:
   setbackvl: 6
   decay: 0.15
 
+# Moon Client 4.1.1 私有 Rewound 插件消息协议（rewound:* 频道与 REGISTER 载荷）。
+RewoundProtocolFingerprint:
+  prefixes:
+    - "rewound:"
+  setbackvl: 10
+  decay: 0.05
+
 # 统一自动搭桥 / Scaffold 路径几何（B5 / Skyrim / Kevin / Telly / TenSine）。
 # 检测连续快速放置中高度锁定、等步长、共线、且玩家沿线跟随的搭桥路径。
 # 随机延迟和 45 度旋转都改变不了这套几何特征。

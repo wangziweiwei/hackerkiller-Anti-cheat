@@ -825,6 +825,13 @@ BowChargeFlood:
   setbackvl: 6
   decay: 0.15
 
+# Moon Client 4.1.1 private Rewound plugin-message protocol (rewound:* channels + REGISTER payload).
+RewoundProtocolFingerprint:
+  prefixes:
+    - "rewound:"
+  setbackvl: 10
+  decay: 0.05
+
 # Unified auto-bridge / Scaffold path geometry (B5 / Skyrim / Kevin / Telly / TenSine).
 # Detects a rapid run of placements that are height-locked, equal-step, collinear and followed
 # by the player. Delay randomisation and 45-degree rotation do not change this geometry.

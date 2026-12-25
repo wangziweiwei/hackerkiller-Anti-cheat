@@ -225,6 +225,7 @@ Punishments:
       - "ClickActionSandwich"
       - "DuplicateRotPlaceEcho"
       - "BowChargeFlood"
+      - "RewoundProtocolFingerprint"
       - "AimSnapTracking"
       - "SprintToggleSpam"
       - "ElytraYSpike"

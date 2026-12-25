@@ -146,6 +146,7 @@ Punishments:
       - "ClickActionSandwich"
       - "DuplicateRotPlaceEcho"
       - "BowChargeFlood"
+      - "RewoundProtocolFingerprint"
       - "FlyStationaryPacket"
       - "FlyingPacketBurst"
       - "AutoGappleBurst"
