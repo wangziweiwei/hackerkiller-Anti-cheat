@@ -832,6 +832,21 @@ RewoundProtocolFingerprint:
   setbackvl: 10
   decay: 0.05
 
+# SilenceFix Heypixel Edition 261226 (1.21.11) syncUseItemRotation: the 1.21.2+
+# ServerboundUseItemPacket yaw/pitch is overwritten from an internal rotation state,
+# desyncing it from the last movement rotation.
+UseItemRotationSync:
+  mismatch-deg: 8.0
+  echo-deg: 1.0
+  echo-mismatch-deg: 3.0
+  max-rotation-age-ms: 120
+  eval-window-ms: 2000
+  min-mismatches: 3
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
 # Unified auto-bridge / Scaffold path geometry (B5 / Skyrim / Kevin / Telly / TenSine).
 # Detects a rapid run of placements that are height-locked, equal-step, collinear and followed
 # by the player. Delay randomisation and 45-degree rotation do not change this geometry.

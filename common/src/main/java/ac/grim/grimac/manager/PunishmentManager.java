@@ -26,7 +26,7 @@ public class PunishmentManager implements ConfigReloadable {
     private static final Set<String> HARDENED_CHECKS = Set.of(
             "AttackHitVec", "CobwebSpeed", "GuiAction", "AttackDirection", "AttackThroughWall", "ModListAudit",
             "CheatPayloadChannel", "AutoGappleBurst", "SlotSyncEcho", "ElytraDeployDesync", "ClickActionSandwich",
-            "DuplicateRotPlaceEcho", "BowChargeFlood", "RewoundProtocolFingerprint",
+            "DuplicateRotPlaceEcho", "BowChargeFlood", "RewoundProtocolFingerprint", "UseItemRotationSync",
             "HoneypotBot", "PacketBufferFlush", "FlyUnloadedChunk", "FlyElytraAbuse", "FlyStationaryPacket", "FlyingPacketBurst",
             "AimSnapTracking", "FastBowPackets", "SprintToggleSpam", "UseItemHandSwap", "UseItemFlood", "ItemUseDropCycle",
             "ItemUseAbortCycle", "SprintWhileUsing", "FrozenAttack", "FlyingToggleFlood", "BlockHitAttackCycle", "FakeCritPacket", "ElytraNoFall",

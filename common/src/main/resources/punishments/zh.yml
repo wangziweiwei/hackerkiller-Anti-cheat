@@ -147,6 +147,7 @@ Punishments:
       - "DuplicateRotPlaceEcho"
       - "BowChargeFlood"
       - "RewoundProtocolFingerprint"
+      - "UseItemRotationSync"
       - "FlyStationaryPacket"
       - "FlyingPacketBurst"
       - "AutoGappleBurst"
