@@ -246,6 +246,7 @@ public class CheckManager implements BasicReloadable {
                 .put(SilentRotationSpoof.class, new SilentRotationSpoof(player))
                 .put(RotationGridNoise.class, new RotationGridNoise(player))
                 .put(YawFullTurnOffset.class, new YawFullTurnOffset(player))
+                .put(AimDeltaNudge.class, new AimDeltaNudge(player))
                 .put(VelocityAttackAbuse.class, new VelocityAttackAbuse(player))
                 .put(HoverMotionY.class, new HoverMotionY(player))
                 .put(KeepSprintB.class, new KeepSprintB(player))

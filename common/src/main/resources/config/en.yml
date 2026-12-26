@@ -1,4 +1,4 @@
-# hackerkiller AC v1.0.1 main configuration (based on GrimAC 2.3.74)
+# hackerkiller AC v1.0.2 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1409,4 +1409,21 @@ CriticalsAfterRestore:
   flag-cooldown-ms: 1500
   join-grace-ms: 5000
   setbackvl: 8
+  decay: 0.15
+
+# Sigma-Modern Disabler "duplicateRotPlace" (+0.0002) and Gemini Scaffold "RotationVariation"
+# (-0.001 per tick): both keep a scripted yaw delta constant on the wire by nudging each
+# repeat with a fixed sub-millidegree step so no two deltas compare equal. A mouse delta is
+# quantised by sensitivity, so two consecutive turning deltas above 2 degrees separated by
+# 0.00005..0.0015 degrees cannot be human input. Fires after min-events nudges in the window.
+AimDeltaNudge:
+  min-delta: 2.0
+  min-step: 0.00005
+  max-step: 0.0015
+  required-events: 3
+  eval-window-ms: 3000
+  consecutive-gap-ms: 150
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 5
   decay: 0.15

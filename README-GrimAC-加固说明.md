@@ -2375,3 +2375,45 @@ Mace smash: Pos(y) -> Pos(y+1.501+extraHeight 最多 100) -> Pos(y) -> ATTACK
 | YAML / jar | en/zh config（124 个顶层键）、punishments 解析通过，`unzip -t` 通过，两个新检测类与配置段均在包内 |
 
 > 沙箱无真实 Minecraft 服务端/客户端，本轮仍为源码分析、编译、配置、字节码与纯逻辑仿真验证，未在实服运行。
+
+---
+
+## 42. 2026-12-26 七个客户端/工具批量审计 + `AimDeltaNudge`（v1.0.2）
+
+### 42.1 本轮来源
+
+| 来源 | 内容 | 处置 |
+| --- | --- | --- |
+| `AirZone-Team/Gemini` | NeoForge 26.3 客户端，308 个 Java、138 个模块类；Rot/Perlin/Bezier 人化瞄准、BackTrack、Scaffold `RotationVariation` | 新增 `AimDeltaNudge` 覆盖其 0.001° 微调 |
+| `Zis30axs/Sigma-Modern` | Sigma 4.x 现代版，`Disabler` 含 `GrimDisablerState`（DuplicateRotPlace、AimModulo360、BadPacketA/F） | 增量项 `+0.0002` 由 `AimDeltaNudge` 覆盖；其余已有 `YawFullTurnOffset` / `DuplicateRotPlaceEcho` / `HeldSlotBurstCycle` / `SprintToggleSpam` |
+| `Pursue525/Nattalie-1.12.2` | 1.12.2 客户端；Disabler 含重复切槽、窗口点击丢弃、取消 `SPacketWindowItems`、GrimPost 延迟入站、聊天关键字过滤 | 已由 `HeldSlotBurstCycle` / `ItemUseDropCycle` / `TransactionStarve` / `PacketBufferFlush` 覆盖，无新线特征 |
+| `yxzeroo/openaugustus` | Augustus b4.23.3 1.8.9 反混淆；FastUse `Grim-1.17` 每 tick 重发同一 C06 最多 20 次，Disabler `GrimSpec` 扣留事务确认 | 已由 `FlyingPacketBurst` / `TransactionBypass` / `WindowConfirmationSpoof` 覆盖 |
+| `Conla-AC/OpenVulcan` | Vulcan 2.9.7.17 反混淆（反作弊，非客户端），666 个 Java | 仅作对照，无新绕过 |
+| `MUN4N/Fuliki-OpenSource` | 仅 README 占位 | 无代码 |
+| `HanKzS/Minecraft-Client-SRC` | 仅两个 zip（SigmaClientNew / ClickguiNew），无源码树 | 无新增 |
+| `wwbgh.lanzoum.com/iLLQb3hfy8oh` → `youknoo.zip` | 33.2MB：`proxy.exe` + `Younkoo-injector.exe`（Go 启动器 + C++/JNI `c_method` 热注入）+ `credentials.json`，对应广告中的「热注入」 | 注入器本身无服务端线特征；行为层由现有预测/包序检测覆盖 |
+
+### 42.2 `AimDeltaNudge`
+
+为躲开「连续旋转增量完全相同」类检测，两个客户端各自给重复增量叠加固定亚毫度微调：
+
+```text
+Sigma-Modern DisDuplicateRotPlace : 重复增量(>2°, 与上次放置相差<0.0001) -> yaw +0.0002
+Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 tick 10.000, 9.999, 9.998 ...
+```
+
+- 判定：相邻两个带旋转的移动包（间隔 ≤ `consecutive-gap-ms 150`）增量同号、绝对值均 ≥ `min-delta 2.0`，且 `| |d1| − |d0| | ∈ [0.00005, 0.0015]` 记一次微调；`eval-window-ms 3000` 内累计 `required-events 3` 次触发，冷却 `flag-cooldown-ms 1500`，`setback = 5`、`decay = 0.15`。
+- 误报边界：鼠标增量按灵敏度步进量化（0.15 × sens 度/count，常规灵敏度下 ≥0.03°，远大于 0.0015）；连续两次 >2° 同向转头若同时相差 <0.0015° 只能来自代码。传送、进服 5s 宽限、创造/旁观、载具、非有限值、间隔 >150ms 均重置基线；yaw 跨 ±180 按最短弧包裹。
+- 与既有检测分工：`RotationJitterPattern` 只看异号交替；本检测只看同号近等增量中的微步；完全相同的增量（步长 0）不触发本检测。
+- 配置 `AimDeltaNudge:` 位于 en/zh `config.yml` 末尾；`HARDENED_CHECKS` 98 项；`CheckManager`、en/zh `punishments.yml` 的 `Hardened` 组同步。
+
+### 42.3 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r20.py` | **45/45 通过**（7 个来源证据 + 15 项检测逻辑：Sigma 0.0002、Gemini 0.001、量化人手、加速曲线、异号抖动、<2°、0.01° 带外、间隔/传送/四类豁免、yaw 回绕 + 注册/配置/jar 断言） |
+| 回归 | `sim_r18.py` 38/38、`sim_r19.py` 55/55；`:common:test` BUILD SUCCESSFUL |
+| 产物 | `hackerkiller-AC-v1.0.2.jar`，13,817,883 字节，SHA-256 `689819b285c4051a7822296b6fc215762880695d0f27c7d3fc345e3324a1cee5` |
+| 检测类 | `@CheckData` 227 个；`HARDENED_CHECKS` 98 项 |
+
+> 本轮为源码审计 + 纯逻辑仿真；未在真实服务端运行。

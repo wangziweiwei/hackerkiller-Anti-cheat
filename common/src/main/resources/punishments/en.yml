@@ -184,6 +184,7 @@ Punishments:
       - "TeleportAcceptMissing"
       - "InteractThroughWall"
       - "CriticalsAfterRestore"
+      - "AimDeltaNudge"
       - "FrozenAttack"
       - "FlyingToggleFlood"
       - "SprintWhileUsing"
