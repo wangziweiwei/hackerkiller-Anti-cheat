@@ -1,4 +1,4 @@
-# hackerkiller AC v1.0.4 main configuration (based on GrimAC 2.3.74)
+# hackerkiller AC v1.0.5 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1501,3 +1501,34 @@ SilentHotbarCycle:
   join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15
+
+# WurstB+ Plus v1.6.0 SuperKnockback (packet mode): on attack the client sends STOP_SPRINTING ->
+# START_SPRINTING -> STOP_SPRINTING -> START_SPRINTING (three to four action packets) inside one
+# tick. SprintToggleSpam defaults to six toggles in 150 ms and misses this four-packet burst. Here
+# min-actions sprint actions inside window-ms of an ATTACK count as one flip; required-events
+# flips inside eval-window-ms flag.
+SprintFlipBurst:
+  window-ms: 120
+  min-actions: 3
+  required-events: 2
+  eval-window-ms: 5000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
+# WurstB+ Plus v1.6.0 VehicleBoost: on the tick the player leaves a vehicle the client calls
+# setDeltaMovement(horizontal 2.0, vertical 1.0) -> the first movement packet after dismounting
+# moves the player both sideways (>= min-horizontal) and upward (>= min-vertical). Vanilla
+# dismounting only inherits vehicle speed and never adds an upward impulse. Gliding, flying,
+# creative/spectator and teleports are ignored.
+DismountBoost:
+  min-horizontal: 1.7
+  min-vertical: 0.8
+  window-ms: 400
+  required-events: 2
+  eval-window-ms: 6000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 8
+  decay: 0.1

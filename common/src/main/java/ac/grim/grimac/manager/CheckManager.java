@@ -121,6 +121,7 @@ public class CheckManager implements BasicReloadable {
                 .put(MultiActionsE.class, new MultiActionsE(player))
                 .put(VehicleA.class, new VehicleA(player))
                 .put(VehicleB.class, new VehicleB(player))
+                .put(DismountBoost.class, new DismountBoost(player))
 
         // TODO: migrate the rest of these to pre-via
                 .put(PacketOrderProcessor.class, player.packetOrderProcessor)
@@ -194,6 +195,7 @@ public class CheckManager implements BasicReloadable {
                 .put(HeldSlotBurstCycle.class, new HeldSlotBurstCycle(player))
                 .put(HeldSlotRoundTripCycle.class, new HeldSlotRoundTripCycle(player))
                 .put(SilentHotbarCycle.class, new SilentHotbarCycle(player))
+                .put(SprintFlipBurst.class, new SprintFlipBurst(player))
                 .put(ReleaseUseFlood.class, new ReleaseUseFlood(player))
                 .put(DropItemFlood.class, new DropItemFlood(player))
                 .put(ZeroDistancePositionSync.class, new ZeroDistancePositionSync(player))

@@ -2496,3 +2496,58 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 | 检测类 | `@CheckData` 232 个；`HARDENED_CHECKS` 103 项 |
 
 > 本轮为仓库更新审计 + 源码分析 + 纯逻辑仿真；未在真实服务端运行。`AimPitchSnapBack` 依赖 pitch 往返容差，若服务器允许极端灵敏度的合法快速甩头，可上调 `min-swing` 或 `required-events`。
+
+---
+
+## 45. 2026-12-26 Wurst / WurstB+ 复检 + WurstB-Plus v1.6.0 预览分支（SuperKnockback / VehicleBoost）
+
+### 45.1 巡检结果
+
+| 仓库 | 上次记录 → 本次 | 变化 | 处置 |
+| --- | --- | --- | --- |
+| `Wurst-Imperium/Wurst7` | `7afffe94`（2026-12-10）→ `3fc9e15d`（2026-12-15），3 个提交 | 仅 CI 缓存（Mesa Vulkan）与 `gradle.properties` 依赖版本，**无 Java 源码改动**，模块清单不变 | 无新绕过 |
+| `xiegeezr886/WurstBClient`（WurstB+ Plus v1.5.2） | `1155add0b`（2026-12-02） | 自第三轮（2026-12-12，已加 `ElytraYSpike` / `TeleportAuraPath` / `RotationSnapBack` / `MicroYOffset` 双向）后**无新提交**；仅原地替换 67 个 release 资产 | 无需新增 |
+| `kurumi1ksllq/WurstB-Plus`（**新发现，未审计过**） | `5f7f95ce`（2026-10-06），v1.6.0 预览工作区 | 根工程 Forge 1.20.1，210 个 Hack 类（WurstBClient v1.5.2 为 439 个）。相对 v1.5.2 有 13 个独有模块：`CrashChest` / `ForceOp` / `Throw`（后两者已在 WurstBClient 11-22 被移除）、`NoMissCooldown`、`PerimeterDigger`、`ProjectilePuncher`、`RadialMenu`、`RightClicker`、`SeedOreESP`、`SeedStructureESP`、`SuperKnockback`、`VehicleBoost`、`WTap` | 新增 2 项检测 |
+
+> 说明：`kurumi1ksllq/WurstB-Plus` 的 CHANGELOG 自称 v1.6.0（Forge 1.20.1 单工程），但其最新提交时间（2026-10-06）早于 `xiegeezr886/WurstBClient` 的 v1.5.2（2026-11-18），二者是同一项目的两条工作线：前者带 v1.6 GUI/音乐/种子预览与一批独有战斗模块，后者是 23 版本 × 3 加载器的主力发布线。
+
+### 45.2 新检测
+
+| 检测 | 来源 | 判定 |
+| --- | --- | --- |
+| `SprintFlipBurst`（badpackets） | WurstB-Plus v1.6.0 `SuperKnockback`（Packet 模式） | 攻击时若正在疾跑，同一 tick 连发 `STOP_SPRINTING → START_SPRINTING → STOP_SPRINTING → START_SPRINTING`（4 个动作包，未疾跑时 3 个）。`SprintToggleSpam` 默认 `max-toggles 6 / window-ms 150`，一次攻击只有 3~4 次翻转，攻击间隔又约 600 ms，窗口永远累计不到 6。新检测：`ATTACK` 后 `window-ms 120` 内出现 `min-actions 3` 次冲刺动作且同时含 STOP 与 START 记一次翻转，`eval-window-ms 5000` 内 `required-events 2` 次判定。也接受攻击前 120 ms 内已出现的翻转。 |
+| `DismountBoost`（vehicle） | WurstB-Plus v1.6.0 `VehicleBoost` | `wasPassenger && !passenger` 那一 tick 客户端调用 `player.setDeltaMovement(水平 2.0, 垂直 1.0)`。服务端看到的第一个非载具移动包同时向侧面 ≥ `min-horizontal 1.7` 且向上 ≥ `min-vertical 0.8` 格。原版下车只继承载具速度（水平可以快，但不会额外给向上冲量；普通跳跃只有 0.42）。载具状态变为"不在车上"后 `window-ms 400` 内命中即记一次，`eval-window-ms 6000` 内 `required-events 2` 次判定；创造/旁观、滑翔、传送跳过。 |
+
+### 45.3 已覆盖 / 不新增（附理由）
+
+| 模块 | 处置 |
+| --- | --- |
+| `WTap` | 用 `IKeyBinding.setPressed(false)` 模拟松 W、50 ms 后重按，走客户端正常输入路径，产生的 STOP/START 间隔与真人 W-tap 相同（1~2 个动作包）。**刻意不检测**，避免误伤正常 PvP 操作 |
+| `NoMissCooldown` | 只调客户端本地 `setMissTime(0)`，不产生服务端可见异常包；更快的攻击间隔由 `AttackIntervalLock` / `AttackFlood` 覆盖 |
+| `ProjectilePuncher` / `RightClicker` | 静默旋转打火球/潜影贝、7~13 CPS 右键自动点击：复用现有 `AimSnapTracking` / `SilentRotationSpoof` 与 `UseItemFlood` / `ReleaseUseFlood` / `ItemUseRestart` 等使用类检测，无新包序特征 |
+| `PerimeterDigger` / `SeedOreESP` / `SeedStructureESP` | 周界挖掘与种子矿透是纯客户端计算/寻路 + 常规挖掘（`Excavator` 家族已有 `DigActionSequence` / `FastBreak` 等覆盖）；种子预测本身不发异常包 |
+| `Criticals`（Grim 模式 `-1e-6` 下移） | 已由第三轮改为双向的 `MicroYOffset` 覆盖 |
+| `RadialMenu` | 纯客户端轮盘 UI |
+| `ForceOp` / `CrashChest` / `Throw` | WurstBClient 11-22 已移除；本身属崩溃/提权利用，非 Grim 绕过（`Throw` 的实体弹射在 v1.5.2 审计时已归类） |
+
+### 45.4 注册与配置
+
+- `CheckManager` 注册 `SprintFlipBurst`（紧跟 `SilentHotbarCycle`）与 `DismountBoost`（紧跟 `VehicleB`）。
+- `PunishmentManager.HARDENED_CHECKS` 追加两项；en/zh `punishments.yml` 的 `Hardened` 组同步。
+- en/zh `config.yml` 末尾追加两个配置块（含 `setbackvl` / `decay` 与中文注释）。
+- `@CheckData` 232 → **234**；`HARDENED_CHECKS` 103 → **105**；`baseVersion` / `config` 头 → v1.0.5。
+
+### 45.5 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r23.py` | **59/59 通过**（源码证据 16 项 + `SprintFlipBurst` 仿真 13 项 + `DismountBoost` 仿真 12 项 + 注册/配置/jar 断言 18 项） |
+| 回归 | `sim_r18.py` 38/38、`sim_r19.py` 55/55、`sim_r20.py` 45/45、`sim_r21.py` 71/71、`sim_r22.py` 62/62；`:common:test` BUILD SUCCESSFUL |
+| 产物 | `hackerkiller-AC-v1.0.5.jar`，13,841,666 字节，SHA-256 `53f4863ae8cf3d84c9753694c4beaf8dedcca5877fd120914041bcc5af589b63` |
+| 检测类 | `@CheckData` 234 个；`HARDENED_CHECKS` 105 项 |
+
+### 45.6 风险与边界
+
+- `SprintFlipBurst` 只认 120 ms 内的 3 次以上冲刺动作；若客户端把间隔拉到 200 ms 以上（每次攻击只发 2 个包），会退回 `SprintToggleSpam` 与其共用的行为判据，`WTap` 类手法按设计不报。
+- `DismountBoost` 依赖 `VehicleBoost` 默认值 2.0 / 1.0；用户把水平调到 <1.7 或垂直 <0.8 会低于阈值，需要服务器按实际手感下调 `min-horizontal` / `min-vertical`（下调后高速冰船下船可能开始误报，建议保持默认）。
+- 本轮为仓库更新审计 + 源码分析 + 纯逻辑仿真，**未在真实服务端运行**。

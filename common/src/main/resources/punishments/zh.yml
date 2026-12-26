@@ -180,6 +180,8 @@ Punishments:
       - "BridgeFiveBlock"
       - "AimPitchSnapBack"
       - "SilentHotbarCycle"
+      - "SprintFlipBurst"
+      - "DismountBoost"
       - "FrozenAttack"
       - "FlyingToggleFlood"
       - "SprintWhileUsing"
