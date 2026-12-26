@@ -1,4 +1,4 @@
-# config.yml - GrimAC 主要配置
+# config.yml - hackerkiller AC v1.0 主要配置（基于 GrimAC 2.3.74 加固）
 # 源代码链接: https://github.com/MWHunter/Grim
 # 版权所有 © 2025 DefineOutside 及贡献者 / 遵循 GPLv3 开源协议
 # 修改过的二进制文件，或带有复制的Grim代码的插件，必须是私有仓库，不得公开售卖此插件。
@@ -1282,7 +1282,7 @@ suspicion-tiers:
     label: "&e&l疑似外挂 &7VL &f%vl% &8| &f%seconds%s"
     duration: "1h"
     # 默认使用 Essentials / LiteBans / CMI 的 /tempban；没有该命令请改成 ban 或对应插件的语法
-    command: "tempban %player% %duration% [GrimAC] 疑似外挂 VL=%vl%"
+    command: "tempban %player% %duration% [hackerkiller AC] 疑似外挂 VL=%vl%"
     # 名牌停留秒数，到 0 立即执行封禁
     display-seconds: 15
   # 重度：头顶显示"外挂"，倒计时结束后封禁 1 天
@@ -1291,7 +1291,7 @@ suspicion-tiers:
     vl: 90
     label: "&c&l外挂 &7VL &f%vl% &8| &f%seconds%s"
     duration: "1d"
-    command: "tempban %player% %duration% [GrimAC] 外挂 VL=%vl%"
+    command: "tempban %player% %duration% [hackerkiller AC] 外挂 VL=%vl%"
     display-seconds: 10
   # 超级暴力：不等待，直接封禁 30 天（display-seconds 设为 0）
   extreme:
@@ -1299,7 +1299,7 @@ suspicion-tiers:
     vl: 200
     label: "&4&l超级暴力 &7VL &f%vl% &8| &f%seconds%s"
     duration: "30d"
-    command: "tempban %player% %duration% [GrimAC] 暴力作弊 VL=%vl%"
+    command: "tempban %player% %duration% [hackerkiller AC] 暴力作弊 VL=%vl%"
     display-seconds: 0
 
 # Skyrim(Alien 四改) Stuck：单包把坐标甩出上万格（C04 x+10000），随后取消所有 C03。

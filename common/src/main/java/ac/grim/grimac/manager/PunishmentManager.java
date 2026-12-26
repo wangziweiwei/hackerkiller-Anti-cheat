@@ -151,7 +151,7 @@ public class PunishmentManager implements ConfigReloadable {
                 fallbackCommands.add(new ParsedCommand(10, 10, "[proxy]"));
                 for (AbstractCheck check : orphans) check.setEnabled(true);
                 groups.add(new PunishGroup(orphans, fallbackCommands, 300 * 1000));
-                LogUtil.console("&e[GrimAC-Hardened] " + orphans.size()
+                LogUtil.console("&e[hackerkiller AC] " + orphans.size()
                         + " hardened checks were missing from punishments.yml and received a fallback VL group.");
             }
         } catch (Exception e) {

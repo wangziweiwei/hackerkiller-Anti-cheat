@@ -14,10 +14,10 @@ import versioning.VersionUtil
 
 BuildConfig.init(project)
 
-val baseVersion = "2.3.74"
+val baseVersion = "v1.0"
 group = "ac.grim.grimac"
 version = VersionUtil.computeVersion(project, baseVersion)
-description = "Libre simulation anticheat designed for 26.3 with 1.8–26.3 support, powered by PacketEvents 2.0."
+description = "hackerkiller AC v1.0 - hardened simulation anticheat (based on GrimAC 2.3.74), 1.8-26.3 support, powered by PacketEvents 2.0."
 
 ext["timestamp"] = System.currentTimeMillis().toString()
 ext["git_branch"] = VersionUtil.getGitBranch(project, true)

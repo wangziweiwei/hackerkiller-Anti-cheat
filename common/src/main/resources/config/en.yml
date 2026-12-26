@@ -1,4 +1,4 @@
-# GrimAC main configuration
+# hackerkiller AC v1.0 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1275,7 +1275,7 @@ suspicion-tiers:
     label: "&e&lSuspect &7VL &f%vl% &8| &f%seconds%s"
     duration: "1h"
     # Defaults to /tempban from Essentials / LiteBans / CMI. Change it if your server differs.
-    command: "tempban %player% %duration% [GrimAC] Suspected cheating VL=%vl%"
+    command: "tempban %player% %duration% [hackerkiller AC] Suspected cheating VL=%vl%"
     display-seconds: 15
   # Heavy: "Cheating" tag, ban 1 day when the countdown ends
   heavy:
@@ -1283,7 +1283,7 @@ suspicion-tiers:
     vl: 90
     label: "&c&lCheating &7VL &f%vl% &8| &f%seconds%s"
     duration: "1d"
-    command: "tempban %player% %duration% [GrimAC] Cheating VL=%vl%"
+    command: "tempban %player% %duration% [hackerkiller AC] Cheating VL=%vl%"
     display-seconds: 10
   # Extreme: no wait, ban 30 days immediately (display-seconds: 0)
   extreme:
@@ -1291,7 +1291,7 @@ suspicion-tiers:
     vl: 200
     label: "&4&lBlatant &7VL &f%vl% &8| &f%seconds%s"
     duration: "30d"
-    command: "tempban %player% %duration% [GrimAC] Blatant cheating VL=%vl%"
+    command: "tempban %player% %duration% [hackerkiller AC] Blatant cheating VL=%vl%"
     display-seconds: 0
 
 # Skyrim (Alien derivative) Stuck: one packet throws the player 10,000 blocks out (C04 x+10000)

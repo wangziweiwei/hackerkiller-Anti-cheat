@@ -91,7 +91,7 @@ if (gradle.startParameter.isBuildScan) {
     }
 }
 
-rootProject.name = "grimac"
+rootProject.name = "hackerkiller-ac"
 // Local builds that only need the Bukkit jar can skip the Fabric toolchain, which
 // requires a Java 25 JVM for its loom plugin. Set GRIM_SKIP_FABRIC=1 to opt out.
 include("common")

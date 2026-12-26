@@ -116,7 +116,7 @@ public class SuspicionTierManager {
 
         startClock();
 
-        LogUtil.console("&e[GrimAC-Hardened] &f" + platformPlayer.getName() + " &7reached &c"
+        LogUtil.console("&e[hackerkiller AC] &f" + platformPlayer.getName() + " &7reached &c"
                 + tier.id + " &7(VL &f" + peakVl + "&7) - &f" + remainingSeconds
                 + "s &7until &c" + tier.duration + " &7ban");
     }
@@ -155,7 +155,7 @@ public class SuspicionTierManager {
         // Log every 5 seconds so a long countdown stays visible without spamming the console.
         if (remainingSeconds % 5 == 0 && remainingSeconds != lastLoggedSecond) {
             lastLoggedSecond = remainingSeconds;
-            LogUtil.console("&e[GrimAC-Hardened] &f" + platformPlayer.getName() + " &7still &c"
+            LogUtil.console("&e[hackerkiller AC] &f" + platformPlayer.getName() + " &7still &c"
                     + tier.id + " &7- &f" + remainingSeconds + "s &7remaining (VL &f" + peakVl + "&7)");
         }
     }
@@ -174,11 +174,11 @@ public class SuspicionTierManager {
         tierIndex = -1;
         stopClock();
 
-        LogUtil.console("&4[GrimAC-Hardened] &f" + name + " &7hit &c" + tier.id + " &7tier at VL &f"
+        LogUtil.console("&4[hackerkiller AC] &f" + name + " &7hit &c" + tier.id + " &7tier at VL &f"
                 + peakVl + " &7- &cban " + tier.duration + " &8| &7command: &f" + command);
 
         if (player.punishmentManager.isTestMode()) {
-            LogUtil.console("&e[GrimAC-Hardened] test-mode is enabled - punishment was NOT executed.");
+            LogUtil.console("&e[hackerkiller AC] test-mode is enabled - punishment was NOT executed.");
             return;
         }
 
@@ -186,7 +186,7 @@ public class SuspicionTierManager {
             Sender console = GrimAPI.INSTANCE.getPlatformServer().getConsoleSender();
             GrimAPI.INSTANCE.getPlatformServer().dispatchCommand(console, command);
         } catch (Throwable throwable) {
-            LogUtil.console("&e[GrimAC-Hardened] Punishment command for " + name
+            LogUtil.console("&e[hackerkiller AC] Punishment command for " + name
                     + " could not be dispatched. Check suspicion-tiers.*.command in config.yml"
                     + " (the default uses /tempban from Essentials/LiteBans/CMI).");
             LogUtil.error("Failed to dispatch tier punishment", throwable);
@@ -236,11 +236,11 @@ public class SuspicionTierManager {
 
         List<Tier> loaded = new ArrayList<>();
         addTier(loaded, config, "moderate", 40,
-                "tempban %player% %duration% [GrimAC] 疑似外挂 VL=%vl%", "1h", 15);
+                "tempban %player% %duration% [hackerkiller AC] 疑似外挂 VL=%vl%", "1h", 15);
         addTier(loaded, config, "heavy", 90,
-                "tempban %player% %duration% [GrimAC] 外挂 VL=%vl%", "1d", 10);
+                "tempban %player% %duration% [hackerkiller AC] 外挂 VL=%vl%", "1d", 10);
         addTier(loaded, config, "extreme", 200,
-                "tempban %player% %duration% [GrimAC] 暴力作弊 VL=%vl%", "30d", 0);
+                "tempban %player% %duration% [hackerkiller AC] 暴力作弊 VL=%vl%", "30d", 0);
 
         loaded.sort(Comparator.comparingInt(tier -> tier.vl));
         for (int i = 0; i < loaded.size(); i++) loaded.get(i).index = i;

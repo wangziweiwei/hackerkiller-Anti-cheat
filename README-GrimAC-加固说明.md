@@ -1,4 +1,4 @@
-# GrimAC 反绕过加固说明（2026-12-13 更新，含蜜罐假人 + SuperbounceCRK + OpenZen 绕过）
+# hackerkiller AC v1.0 反绕过加固说明（基于 GrimAC 2.3.74 加固更名，含全部历史轮次记录）
 
 ## 目标与交付物
 
