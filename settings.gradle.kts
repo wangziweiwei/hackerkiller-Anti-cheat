@@ -96,7 +96,6 @@ rootProject.name = "hackerkiller-ac"
 // requires a Java 25 JVM for its loom plugin. Set GRIM_SKIP_FABRIC=1 to opt out.
 include("common")
 include("bukkit")
-
 if (System.getenv("GRIM_SKIP_FABRIC") == null) {
     include("fabric")
     include(":fabric:shared")
@@ -108,6 +107,7 @@ if (System.getenv("GRIM_SKIP_FABRIC") == null) {
     include(":fabric:intermediary:mc12111")
     include(":fabric:official")
     include(":fabric:official:mc261")
+    include(":fabric:official:mc264")
 }
 
 if (file("workspace.gradle.kts").exists()) apply(from = "workspace.gradle.kts")
