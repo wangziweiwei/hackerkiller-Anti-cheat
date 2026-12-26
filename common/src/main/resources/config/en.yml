@@ -1,4 +1,4 @@
-# hackerkiller AC v1.0.3 main configuration (based on GrimAC 2.3.74)
+# hackerkiller AC v1.0.4 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1466,6 +1466,38 @@ BridgeFiveBlock:
   min-blocks: 5
   max-chain-gap-ms: 400
   max-chain-span-ms: 1200
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.15
+
+
+# LiquidBounce 0.43.1 AutoBuff "Pot" / InterceptElytra / AutoPearl: pitch snaps to the computed
+# throw angle (splash potions use 85..90 degrees straight down, wind charges aim at the glider)
+# and is restored to the previous pitch inside the same tick. Vanilla sends at most one rotation
+# per 50 ms tick; a pitch excursion of min-swing followed by a return to within return-tolerance
+# of the starting pitch inside window-ms repeated required-events times flags. Gliding, vehicles,
+# teleports and creative/spectator reset the samples.
+AimPitchSnapBack:
+  min-swing: 25.0
+  return-tolerance: 2.5
+  window-ms: 150
+  required-events: 2
+  eval-window-ms: 5000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  setbackvl: 6
+  decay: 0.1
+
+# LiquidBounce 0.43.1 SilentHotbar: HELD_ITEM_CHANGE(A -> B), one USE_ITEM / USE_ITEM_ON / block
+# dig while B is selected, then HELD_ITEM_CHANGE(B -> A) 15..120 ms later. HeldSlotRoundTripCycle
+# covers <= 15 ms pairs and HeldSlotBurstCycle needs three switches in 200 ms; the one-tick silent
+# restore sits in between. min-cycles complete cycles inside eval-window-ms flag.
+SilentHotbarCycle:
+  min-gap-ms: 15
+  max-gap-ms: 120
+  min-cycles: 3
+  eval-window-ms: 6000
+  flag-cooldown-ms: 1500
   join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15

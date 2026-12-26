@@ -2460,3 +2460,39 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 | 检测类 | `@CheckData` 230 个；`HARDENED_CHECKS` 101 项 |
 
 > 本轮为仓库更新审计 + 源码分析 + 纯逻辑仿真；未在真实服务端运行。`BridgeFiveBlock` 为启发式判断，默认 `experimental = true`，可按服务器实际桥速调整阈值。
+
+---
+
+## 44. 2026-12-26 LiquidBounce（水影）0.43.1 更新审计 + 两项新检测（v1.0.4）
+
+### 44.1 巡检结果
+
+本轮按用户点名优先核对 LiquidBounce（水影）全系列、BetterMyau、Southside（南方）：
+
+| 仓库 | 本地快照 → 远端 | 更新内容 | 处置 |
+| --- | --- | --- | --- |
+| `CCBlueX/LiquidBounce` | `7be2a92c`（0.43.0，2026-11-20）→ `d7f6f06f`（2026-12-26），**90 个提交** | 新增 **InterceptElytra**（风弹拦截滑翔玩家，预测轨迹）、AutoBuff **Pot** 投掷喷溅药水（俯仰 85~90°）、AutoPearl 重写（pearlRotation + 静默切槽）、NoFall MLG 每次坠落放脚手架、CrystalAura 准星旋转模式、KillAura AutoBlock 射线优先命中、Rotation 瞄准 API 等 | 新增 `AimPitchSnapBack`、`SilentHotbarCycle` |
+| `CuteEthanLeo/BetterMyau` | `33a3fbd4`（v1.18.2）→ `85db808b`（v1.18.3） | 新增 `myau/dev/FilmShoot.java`（777 行，仅 `-Dmyau.film` 触发的录屏开发工具）；`MixinBlockLadderVia` 改用 1.9+ 三像素梯子碰撞箱（避免自己被服务端 setback）；v1.18.4 jar（12-17 构建）模块类 146/146 一致，无新模块 | 无新外挂特征 |
+| `SYNB666-blip/Southside-sell-source`（南方） | `80b5289f`（2025-07-18） | 无新提交 | 无变化 |
+| LiquidBounce 系列/增补 | — | `LiquidBounce-Addon-Extras`（1.2.0，12-14 后仅 CI）、`Wry`、`Classy-Creepers`、`Ultralight`、`LiquidBounce-Chinese`（2026-10）、`Chinese-Patch`、`GoldBounce`、`SkidBounce`、`LiquidCat`、`LiquidBouncePlus-Reborn`、`LiquidBounce-Legacy-b100`、`MyauReborn`、`BetterMyau-Inject` | 均无模块更新 |
+| 邻近南方衍生（此前未发） | — | `addosama/Northside`（2026-11-10）、`ShaoYuSouthside` / `ShaoYuNaven`（2025-10）、`ShiftRecode`（2026-12） | Northside 的 Disabler 为 AimStep/equalRotation/aimDuplicateLook（已有对应检测），BedAura/BedBreaker 为常规旋转，无新线特征 |
+
+### 44.2 新检测
+
+| 检测 | 来源 | 判定 |
+| --- | --- | --- |
+| `AimPitchSnapBack`（aim） | LiquidBounce 0.43.1 `AutoBuff.Pot` / `InterceptElytra` / `AutoPearl` | pitch 从起始值瞬间转到计算投掷角（药水 85~90° 垂直向下、风弹瞄准滑翔目标）并在同 tick 恢复：`A -> B -> A` 的 `|B-A| >= min-swing 25°`、`|A-A| <= return-tolerance 2.5°`、总跨度 `<= window-ms 150` 记一次，`eval-window-ms 5000` 内 `required-events 2` 次判定。原版每 50 ms 最多一个转向包；`RotationSnapBack` 只看 yaw 且跳过 ±90°，本检测补 pitch 分支（含 90°）。滑翔、载具、传送、创造/旁观、进服 5s 宽限清空样本。 |
+| `SilentHotbarCycle`（badpackets） | LiquidBounce 0.43.1 `SilentHotbar`（被 `useHotbarSlotOrOffhand`、Scaffold、AutoTrap、PacketMine、AutoTool、BlockPlacer 共用） | `C09(A -> B)` 后 `max-gap-ms 120` 内、在 B 槽执行一次 `USE_ITEM` / `USE_ITEM_ON` / 方块挖掘，随后 `C09(B -> A)` 回到原槽位；两端间隔 `min-gap-ms 15 .. max-gap-ms 120` 计一次循环，`eval-window-ms 6000` 内 `min-cycles 3` 次判定。`HeldSlotRoundTripCycle` 只抓 `<=15ms` 同 tick 往返，`HeldSlotBurstCycle` 要求 200 ms 内三次切槽，一 tick 后静默恢复正落在两者之间。创造/旁观、传送、载具、进服宽限重置。 |
+
+配置：两项均位于 en/zh `config.yml` 末尾，`punishments.yml` 的 `Hardened` 组同步；`HARDENED_CHECKS` 103 项，`@CheckData` 232 个。
+
+### 44.3 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r22.py` | **62/62 通过**（11 项更新源码证据 + 24 项两项检测逻辑仿真 + 27 项注册/配置/jar 断言） |
+| 回归 | `sim_r18.py` 38/38、`sim_r19.py` 55/55、`sim_r20.py` 45/45、`sim_r21.py` 71/71；`:common:test` BUILD SUCCESSFUL |
+| 产物 | `hackerkiller-AC-v1.0.4.jar`，13,834,877 字节，SHA-256 `d3e290f24f41f727100cb6bb869beb627ced6403e6bb17e23c9032a635e4889b` |
+| 检测类 | `@CheckData` 232 个；`HARDENED_CHECKS` 103 项 |
+
+> 本轮为仓库更新审计 + 源码分析 + 纯逻辑仿真；未在真实服务端运行。`AimPitchSnapBack` 依赖 pitch 往返容差，若服务器允许极端灵敏度的合法快速甩头，可上调 `min-swing` 或 `required-events`。

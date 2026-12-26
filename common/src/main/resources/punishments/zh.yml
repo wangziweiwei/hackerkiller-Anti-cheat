@@ -178,6 +178,8 @@ Punishments:
       - "DigPairEcho"
       - "AutoToolSwapCycle"
       - "BridgeFiveBlock"
+      - "AimPitchSnapBack"
+      - "SilentHotbarCycle"
       - "FrozenAttack"
       - "FlyingToggleFlood"
       - "SprintWhileUsing"
