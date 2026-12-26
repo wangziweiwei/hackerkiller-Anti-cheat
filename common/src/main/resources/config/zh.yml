@@ -1,4 +1,4 @@
-# config.yml - hackerkiller AC v1.0.2 主要配置（基于 GrimAC 2.3.74 加固）
+# config.yml - hackerkiller AC v1.0.3 主要配置（基于 GrimAC 2.3.74 加固）
 # 源代码链接: https://github.com/MWHunter/Grim
 # 版权所有 © 2025 DefineOutside 及贡献者 / 遵循 GPLv3 开源协议
 # 修改过的二进制文件，或带有复制的Grim代码的插件，必须是私有仓库，不得公开售卖此插件。
@@ -1427,4 +1427,42 @@ AimDeltaNudge:
   flag-cooldown-ms: 1500
   join-grace-ms: 5000
   setbackvl: 5
+  decay: 0.15
+
+
+# NeoRaven b2.6 BedAura2（包挖掘，移植自 Moon BedBreaker）：同一 tick 内对同一方块发送 START + 挥臂 + STOP，
+# 本地累积硬度并每 10 tick 重发同一对包。原版客户端只有瞬间破坏方块才可能同 tick 完成，因此统计非瞬间方块
+# 的同 tick START->FINISHED 对；窗口内达到 min-pairs 即判定（单方块重发，或连续快速拆多张床）。
+DigPairEcho:
+  pair-gap-ms: 40
+  min-pairs: 2
+  eval-window-ms: 5000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 4000
+  setbackvl: 8
+  decay: 0.15
+
+# Sigma-Modern AutoTool 与 NeoRaven BedAura2 "Auto tool"：在 START_DIGGING 前 swap-window-ms 内发出
+# HELD_ITEM_CHANGE，并在匹配的 FINISHED_DIGGING 后 revert-window-ms 内换回原槽位。人手换槽到点击相隔
+# 数十毫秒，且不会每挖完一块就立刻换回；eval-window-ms 内完成 min-cycles 次循环即判定。
+AutoToolSwapCycle:
+  swap-window-ms: 20
+  revert-window-ms: 250
+  min-cycles: 3
+  eval-window-ms: 6000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  pending-timeout-ms: 3000
+  setbackvl: 6
+  decay: 0.15
+
+
+# Speed Telly 1.7.13 "5BF opener"：单次腾空跳跃内沿同一直线、同一高度、同一方向相邻放置 5 格方块。
+# 落地（onGround 飞行包或在地面放置）即重置，因此两次合法的 4 格跳不会拼接。
+BridgeFiveBlock:
+  min-blocks: 5
+  max-chain-gap-ms: 400
+  max-chain-span-ms: 1200
+  join-grace-ms: 5000
+  setbackvl: 6
   decay: 0.15

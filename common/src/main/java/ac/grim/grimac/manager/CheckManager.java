@@ -212,6 +212,8 @@ public class CheckManager implements BasicReloadable {
                 .put(UseItemRestart.class, new UseItemRestart(player))
                 .put(CollisionSpeedBoost.class, new CollisionSpeedBoost(player))
                 .put(DigActionSequence.class, new DigActionSequence(player))
+                .put(DigPairEcho.class, new DigPairEcho(player))
+                .put(AutoToolSwapCycle.class, new AutoToolSwapCycle(player))
                 .put(PlayerReport.class, new PlayerReport(player))
                 .put(ExplosionTeleport.class, new ExplosionTeleport(player))
                 .put(RotationDitherNoise.class, new RotationDitherNoise(player))
@@ -254,6 +256,7 @@ public class CheckManager implements BasicReloadable {
                 .put(FastPlace.class, new FastPlace(player))
                 .put(BridgeCadence.class, new BridgeCadence(player))
                 .put(ScaffoldPathLock.class, new ScaffoldPathLock(player))
+                .put(BridgeFiveBlock.class, new BridgeFiveBlock(player))
                 .put(TellyRotationPhase.class, new TellyRotationPhase(player))
                 .put(NoWebSequenceAbuse.class, new NoWebSequenceAbuse(player))
                 .put(SetbackBlocker.class, new SetbackBlocker(player)) // Must be last class otherwise we can't check while blocking packets

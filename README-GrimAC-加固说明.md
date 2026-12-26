@@ -2417,3 +2417,46 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 | 检测类 | `@CheckData` 227 个；`HARDENED_CHECKS` 98 项 |
 
 > 本轮为源码审计 + 纯逻辑仿真；未在真实服务端运行。
+
+---
+
+## 43. 2026-12-26 全量仓库更新巡检 + 三项新检测（v1.0.3）
+
+### 43.1 巡检结果
+
+对此前所有已克隆的客户端仓库逐个 `git ls-remote HEAD` 对比本地提交，发现 4 个仓库有更新：
+
+| 仓库 | 本地 → 远端 | 更新内容 | 处置 |
+| --- | --- | --- | --- |
+| `DanielAtiasYT/speed-telly` | `378de4e3` → `d0a73413` | 1.7.13：新增 **5BF opener**（单跳平铺 5 格）、`FinishStroke` 头部顶击转头平滑、`ServerPolicy` 屏蔽 bridger.land / sword.rip / mcplayhd.net | 新增 `BridgeFiveBlock` |
+| `Matr1ze/NeoRaven` | `413125d5` → `a9b6fcc5` | b2.6：新增 **BedAura2**（包破坏床光环，START+挥臂+STOP 同 tick，每 10 tick 重发）与 **Eagle**（边缘潜行）、Lua 发包 API | 新增 `DigPairEcho`、`AutoToolSwapCycle` |
+| `Skid-Technology/OpenSlinky` | `b4330c81` → `4188929b` | 仅构建/映射校验闸门与 README | 无模块变化，不处理 |
+| `unleg1t/Yuri` | `faea989c` → `bdd5f7fb` | README 声明停止维护 | 不处理 |
+
+未变化：Alien-V4、Gemini（master）、OpenVulcan、OpenOnxy、OpenAstolfo、Minecraft-Client-SRC、Skyrim、OpenZen、Fuliki、Nattalie、Myau-OpenTelly、Unfair、Leader-Lite、SilenceFix-hyt、openaugustus、openmoon、Sigma-Modern（main）。
+
+附带检查：
+- Sigma-Modern 侧分支 `codex/autotool-container-preview` 领先 main 3 个提交，新增 `AutoTool` + `ContainerPreview`（未合并）。`AutoTool` 在 `startDestroyBlock` / `continueDestroyBlock` 中选最快工具并 `syncCarriedItem()`，停挖后换回原槽；已由 `AutoToolSwapCycle` 覆盖。
+- Gemini 的 `LIANGFA` 分支为 2026-07 的 UI 背景改动，早于 master，忽略。
+- `GrimAnticheat/Grim` 上游与 `GrimAPI` 有新提交（`b8576995 → beb745c8`、`b6130d31 → add1592e`），属上游维护，不影响本地加固。
+
+### 43.2 新检测
+
+| 检测 | 来源 | 判定 |
+| --- | --- | --- |
+| `DigPairEcho`（breaking） | NeoRaven `BedAura2.packetTick` | 同一位置 `START_DIGGING` 后 `pair-gap-ms 40` 内收到 `FINISHED_DIGGING`，且该方块在起挖时不属瞬间破坏（`MiningStart.isInstant()` 为假）。原版对非瞬间方块至少要跨 tick，不可能同 tick 完成。`eval-window-ms 5000` 内累计 `min-pairs 2` 次即判定（同一方块 10 tick 重发，或连续拆多张床）。创造/旁观/传送/1.17 重复包/载具/进服 4s 宽限重置。 |
+| `AutoToolSwapCycle`（breaking） | Sigma `AutoTool`、NeoRaven `BedAura2` auto-tool | `HELD_ITEM_CHANGE` 后 `swap-window-ms 20` 内出现 `START_DIGGING`（换槽与开挖掘同 tick），且匹配位置 `FINISHED_DIGGING` 后 `revert-window-ms 250` 内换回原槽位，记一次完整循环；`eval-window-ms 6000` 内 `min-cycles 3` 次判定。人手换槽到点击相隔数十至数百毫秒，且不会每挖完一块都立刻换回。取消挖掘清除挂起状态。 |
+| `BridgeFiveBlock`（scaffolding，experimental） | Speed Telly 1.7.13 5BF opener | 单次腾空内按 `<= 400ms` 间隔连续放置 `min-blocks 5` 格：同 Y、水平曼哈顿相邻且方向一致，跨度 ≤ `1200ms`。任何 `onGround` 飞行包或在地面放置都会清零，两次合法 4 格跳不会拼接；L 形转折、下搭/立柱（Y 变化）、间隔跳跃、创造飞行/滑翔/攀爬/载具/传送/进服宽限均重置或豁免。 |
+
+配置：`DigPairEcho`、`AutoToolSwapCycle`（en/zh `config.yml` 末尾与 `punishments.yml` 的 `Hardened` 组）、`BridgeFiveBlock`。`HARDENED_CHECKS` 101 项，`@CheckData` 230 个。
+
+### 43.3 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r21.py` | **71/71 通过**（11 项更新源码证据 + 33 项逻辑仿真 + 27 项注册/配置/jar 断言） |
+| 回归 | `sim_r18.py` 38/38、`sim_r19.py` 55/55、`sim_r20.py` 45/45；`:common:test` BUILD SUCCESSFUL |
+| 产物 | `hackerkiller-AC-v1.0.3.jar`，13,827,615 字节，SHA-256 `e40f00ed127061bc687ed714158f4ef0a9343dd62f37a6af3a55963e137393ca` |
+| 检测类 | `@CheckData` 230 个；`HARDENED_CHECKS` 101 项 |
+
+> 本轮为仓库更新审计 + 源码分析 + 纯逻辑仿真；未在真实服务端运行。`BridgeFiveBlock` 为启发式判断，默认 `experimental = true`，可按服务器实际桥速调整阈值。

@@ -1,4 +1,4 @@
-# hackerkiller AC v1.0.2 main configuration (based on GrimAC 2.3.74)
+# hackerkiller AC v1.0.3 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1426,4 +1426,46 @@ AimDeltaNudge:
   flag-cooldown-ms: 1500
   join-grace-ms: 5000
   setbackvl: 5
+  decay: 0.15
+
+
+# NeoRaven b2.6 BedAura2 (packet break, ported from Moon BedBreaker): sends START + swing + STOP for the
+# same block in one tick, accumulates hardness locally and re-sends the same pair every 10 ticks. A
+# vanilla client can only finish in the same tick for an instant-break block, so non-instant same-tick
+# START->FINISHED pairs are counted; min-pairs inside the window flags (one block re-sent, or several
+# beds broken in quick succession).
+DigPairEcho:
+  pair-gap-ms: 40
+  min-pairs: 2
+  eval-window-ms: 5000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 4000
+  setbackvl: 8
+  decay: 0.15
+
+# Sigma-Modern AutoTool and NeoRaven BedAura2 "Auto tool": HELD_ITEM_CHANGE within swap-window-ms
+# before START_DIGGING, then HELD_ITEM_CHANGE back to the origin slot within revert-window-ms after
+# the matching FINISHED_DIGGING. A human key press and click are tens of ms apart and do not restore
+# the previous slot on every block; min-cycles complete cycles inside eval-window-ms flag.
+AutoToolSwapCycle:
+  swap-window-ms: 20
+  revert-window-ms: 250
+  min-cycles: 3
+  eval-window-ms: 6000
+  flag-cooldown-ms: 1500
+  join-grace-ms: 5000
+  pending-timeout-ms: 3000
+  setbackvl: 6
+  decay: 0.15
+
+
+# Speed Telly 1.7.13 "5BF opener": five blocks placed in one straight horizontal row, all at the same Y
+# and adjacent in the same direction, inside one airborne jump. Ground contact (onGround flying packet
+# or placing while on ground) resets the row, so two legal 4-block jumps cannot merge.
+BridgeFiveBlock:
+  min-blocks: 5
+  max-chain-gap-ms: 400
+  max-chain-span-ms: 1200
+  join-grace-ms: 5000
+  setbackvl: 6
   decay: 0.15
