@@ -2563,9 +2563,9 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 | `DistilledSlop/anomoly` | **`SuperKnockback`**：未疾跑且静止时发一次 `START_SPRINTING` 并立即攻击，骗取疾跑击退加成（新检测 1）。**`FastAccel`**：静止后第一 tick 直接 `setHorizontal(speed * 2.1585)` 到满速（新检测 2）。`PacketFly`（0.06/tick + noPhysics + delta 0）、`ClickAura`（不瞄准自动攻击最近实体）、`ElytraRecast`、`AutoDisable` 由现有飞行/朝向/鞘翅家族覆盖。 |
 | `Aspw-w/Krs` | `Grim19To1181Fly`：下落时只发 `StatusOnly(onGround=true)`、取消所有移动包、收到自身 velocity 后 boost → `NoFall` / `NoFallDescentSpoof` / `FlyStationaryPacket`。`NoFall Grim 1.9+` 同属 on-ground spoof。 |
 | `ZiLin466/Samsara` | `Disabler` 取消 KeepAlive / START+STOP_SPRINTING / OPEN_INVENTORY（Watchdog InvMove 清输入）；`Backtrack` 在目标附近扣 Ping+KeepAlive 2 tick 后 flush；`LagRange` 用 `PacketBlinkQueue` 扣出站包；`Stasis` 每 15 tick 才放行一次旋转；`MovementCorrection` 是 silent rotation 的 move fix。均为现有 transaction/blink/rotation 家族的弱化变体，不新增。 |
-| `Itsme-64/solstice-master` | C++ 客户端。`Disabler Mode=2`（Lifeboat）改 1.21 `PlayerAuthInput` 的 `inputData`（常置 JUMPING/WANT_UP/JUMP_DOWN、11 tick 周期 START_JUMPING、`mPos.y` 向 `y-1` lerp）；Flareon 延迟/取消 `NetworkStackLatency`；Custom 把 `mPosDelta.y` 写成 `-0.0784`。本工程只解析 1.21.2+ 的 `PLAYER_INPUT`，不解析 1.21 的 `PLAYER_AUTH_INPUT`，该输入伪造落在 Grim 预测内部，不另立检测。 |
-| `Zhangzy-54/Procyon` | 网易版 Solstice 分支：`PyEditionFaker` 隐藏网易 Python 层设备信息，`IQBoost` 是玩梗模块，`Disabler` 只剩 Heypixel 血量显示修复 → Java 版不适用。 |
-| 三份 share-html 配置（白零私人参数 / 神参 / Blantwentl 暴力） | 均为 Solstice 20250817、138 模块；共同启用 `BoarDisabler` / `Disabler`（Mode=2 Lifeboat）/ `FakeLag`（Mode=2）/ `PyEditionFaker` 等，属于 Solstice 客户端配置档，无新增服务端签名。 |
+| `Itsme-64/solstice-master` | **基岩版（Bedrock，Windows UWP）** C++ 客户端：`src/SDK/Minecraft/UWP/BedrockPlatformUWP`、RakNet（`RakPeerHooks`）、Bedrock 的 `PlayerAuthInputPacket`（`InputData` 枚举 Ascend/Descend/Jumping/SprintDown/WantUp…）。`Disabler Mode=2`（Lifeboat）改 Bedrock `PlayerAuthInputPacket` 的 `inputData`（常置 JUMPING/WANT_UP/JUMP_DOWN、11 tick 周期 START_JUMPING、`mPos.y` 向 `y-1` lerp）；Flareon 延迟/取消 Bedrock 的 `NetworkStackLatency`；Custom 把 `mPosDelta.y` 写成 `-0.0784`。`BoarDisabler` 针对 Geyser 生态的 Bedrock 预测反作弊 Boar。本工程（Java 版 GrimAC）不解析 RakNet/Bedrock 包，仅当基岩玩家经 Geyser 连 Java 服务器时看到的是 Geyser 翻译后的 Java 包，这些 Disabler 签名不直接适用，不新增检测。 |
+| `Zhangzy-54/Procyon` | 网易基岩版（NetEase Bedrock）Solstice 分支（`src/SDK/Minecraft/Bedrock`、`PlayerAuthInputPacket`）：`PyEditionFaker` 隐藏网易基岩 Python 层设备信息，`IQBoost` 是玩梗模块，`Disabler` 只剩 Heypixel 血量显示修复 → Java 版不适用。 |
+| 三份 share-html 配置（白零私人参数 / 神参 / Blantwentl 暴力） | 均为 Solstice 20250817、138 模块；共同启用 `BoarDisabler` / `Disabler`（Mode=2 Lifeboat）/ `FakeLag`（Mode=2）/ `PyEditionFaker` 等，属于 Solstice（基岩版）客户端配置档（含 BoarDisabler / PyEditionFaker 等基岩专属模块），无新增 Java 服务端签名。 |
 | `Eabusham2/Shama-Addon` | `Bypass++`（旋转平滑/噪声、宏定时抖动、翻译键保护）、`Godmode`（on-ground spoof + 取消 velocity）、`InstantMine`（raw START+STOP / ABORT / Nuker）、`NoBreakDelay`（纯客户端冷却）、`Wallbang`（隔墙攻击 + silent rotation）。 |
 | 上传的 `服务器辅助模组（1）1.20.1 forge.zip` | 实际是 **GeckoLib 4.8.6** 官方 Forge 1.20.1 库 jar（`modId="geckolib"`、262 个 class 全部位于 `software/bernie/`、仅 `mclib-20.jar` jarjar、mixin 只有 LevelRenderer/TextureManager/AbstractContainerMenu/ItemStack），无任何辅助/作弊代码，已向用户说明。 |
 
@@ -2593,7 +2593,7 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 | anomoly `PacketFly` / `ClickAura` / `ElytraRecast` | 现有飞行、`AttackDirection`、鞘翅家族 |
 | Krs `Grim19To1181Fly` / `NoFall` | `NoFall` / `NoFallDescentSpoof` / `FlyStationaryPacket` |
 | Samsara `Disabler` / `Backtrack` / `LagRange` / `Stasis` / `MovementCorrection` | transaction、blink、rotation 家族；2 tick 的 ping 扣压与网络抖动不可区分，按设计不报 |
-| Solstice `Disabler` Lifeboat（1.21 PlayerAuthInput） | 工程不解析 `PLAYER_AUTH_INPUT`，落在 Grim 原生预测 |
+| Solstice / Procyon（基岩版）`Disabler` / `BoarDisabler` / `FakeLag` | 面向 Bedrock 服务端（Boar/Sentinel/Lifeboat/Flareon）与 Geyser 桥接；本工程只处理 Java 包，不适用；经 Geyser 接入时看到的是翻译后的 Java 包，签名不同 |
 | PVPUtils 脚本桥 | 脚本产生的行为无固定签名，落到既有攻击/旋转/使用物品检测 |
 | Shama `Bypass++` / `Godmode` / `InstantMine` / `NoBreakDelay` / `Wallbang` | 旋转噪声/平滑 → `AimDeltaNudge` 等；on-ground spoof → `NoFall`；raw 破坏 → `DigActionSequence` / `BadPacketsH/L`；客户端冷却不可见 |
 | 上传的 zip | GeckoLib 库，非作弊模组 |
@@ -2618,4 +2618,4 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 
 - `SprintPrimeAttack` 对「顶着墙反复松开再按疾跑键攻击」的玩家可能累积事件（顶墙时位移为 0、疾跑可保持）；`required-events` 默认 3 / 60 s，如服务器 PvP 顶墙场景多可上调到 5。
 - `GroundAccelSnap` 依赖 `player.speed > 0.135` 过滤速度药水与属性加成；自定义插件给玩家直接写 `MOVEMENT_SPEED` 属性时同样会被过滤（安全侧）。冰面/灵魂沙与 soul speed 已按方块排除。
-- 本轮为仓库源码审计 + 纯逻辑仿真，**未在真实服务端运行**；Solstice 1.21 Lifeboat 输入伪造未纳入检测（工程不支持该包类型）。
+- 本轮为仓库源码审计 + 纯逻辑仿真，**未在真实服务端运行**；Solstice 为基岩版（Bedrock）客户端，其 `Disabler` / `BoarDisabler` 面向 Bedrock / Geyser 生态，Java 版反作弊不解析 RakNet 包，未纳入检测。
