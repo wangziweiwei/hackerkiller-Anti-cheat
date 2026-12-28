@@ -1,4 +1,4 @@
-# config.yml - hackerkiller AC v1.0.5 主要配置（基于 GrimAC 2.3.74 加固）
+# config.yml - hackerkiller AC v1.0.6 主要配置（基于 GrimAC 2.3.74 加固）
 # 源代码链接: https://github.com/MWHunter/Grim
 # 版权所有 © 2025 DefineOutside 及贡献者 / 遵循 GPLv3 开源协议
 # 修改过的二进制文件，或带有复制的Grim代码的插件，必须是私有仓库，不得公开售卖此插件。
@@ -1524,3 +1524,39 @@ DismountBoost:
   join-grace-ms: 5000
   setbackvl: 8
   decay: 0.1
+
+# anomoly SuperKnockback：玩家静止且未疾跑时发送一次 START_SPRINTING 并在同一 tick 内攻击，
+# 以骗取疾跑击退加成，但玩家从未真正起步。要求跟踪的疾跑状态为空闲、动作前连续多个位置包
+# 几乎无位移、攻击后玩家仍保持静止（正常疾跑起步会立刻产生位移，从而取消候选）。
+SprintPrimeAttack:
+  still-dist-sq: 0.0001
+  min-still-packets: 3
+  prime-window-ms: 150
+  confirm-ms: 300
+  confirm-move-sq: 0.0025
+  required-events: 3
+  eval-window-ms: 60000
+  flag-cooldown-ms: 3000
+  join-grace-ms: 5000
+  damage-grace-ms: 800
+  setbackvl: 6
+  decay: 0.15
+
+# anomoly FastAccel：静止后的第一个 tick 直接把水平速度改写成步行/疾跑满速。原版需要多个 tick
+# 逐步加速（约 0.10 -> 0.14 -> 0.17），因此静止包之后立刻出现满速步（>= min-step），并紧跟第二个
+# 间隔正常的满速步，是原版加速曲线无法产生的。冰/灵魂沙等光滑方块、速度效果、液体、载具、滑翔、
+# 攀爬、受伤与击退窗口均忽略。
+GroundAccelSnap:
+  min-step: 0.24
+  still-step: 0.01
+  min-gap-ms: 15
+  max-gap-ms: 80
+  max-still-gap-ms: 1500
+  max-attribute-speed: 0.135
+  required-hits: 2
+  eval-window-ms: 30000
+  flag-cooldown-ms: 2000
+  join-grace-ms: 5000
+  damage-grace-ms: 1500
+  setbackvl: 6
+  decay: 0.15

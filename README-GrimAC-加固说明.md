@@ -2551,3 +2551,71 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 - `SprintFlipBurst` 只认 120 ms 内的 3 次以上冲刺动作；若客户端把间隔拉到 200 ms 以上（每次攻击只发 2 个包），会退回 `SprintToggleSpam` 与其共用的行为判据，`WTap` 类手法按设计不报。
 - `DismountBoost` 依赖 `VehicleBoost` 默认值 2.0 / 1.0；用户把水平调到 <1.7 或垂直 <0.8 会低于阈值，需要服务器按实际手感下调 `min-horizontal` / `min-vertical`（下调后高速冰船下船可能开始误报，建议保持默认）。
 - 本轮为仓库更新审计 + 源码分析 + 纯逻辑仿真，**未在真实服务端运行**。
+
+## 46. 2026-12-28 PVPUtils 脚本桥 + 上轮仓库复检 + Solstice/Procyon 配置（SuperKnockback / FastAccel）
+
+### 46.1 巡检结果
+
+| 目标 | 结论 |
+| --- | --- |
+| `bakabaicai/PVPUtils`（Fabric 1.21.11，432 个 Java 文件） | 本身是辅助工具模组，不带现成作弊模块；但带插件脚本运行时（`PluginRuntime` + `PluginPlayerBridge` / `PluginWorldBridge`），`docs/PLUGINS.md` 说明脚本可调用 `setRotation`、`setVelocity`、`setSprinting`、`jump`、`attack`、`attackTarget`、`place`、`click`、`useItem`。脚本化 killaura/自动点击/移动辅助在服务端落到现有家族（`AttackDirection` / `AimSnapTracking` / `AttackIntervalLock` / `UseItemFlood`），没有固定包签名。`AntiCheat.java` 只做本机其他客户端（Meteor/LiquidBounce/Wurst…）的 mod 指纹。 |
+| `pivosos2007/combatant-client` | `Velocity` 的 `GRIM_2371` = 取消击退 + 脚下 `useOnBlock` + 90° 俯视，已由 `DamageFootUse` 覆盖；`GRIM_2344` = 取消击退 + 零位移完整位置包 + 无 START 的 STOP_DESTROY_BLOCK，已由 `VelocityDigExempt` 覆盖。`Flight GRIM_2859_V`（本地坐标 +1152、单次 jump）、`Timer GRIM`（扣 ClientboundPing、每 tick 放一个 pong、静止充能）落到 `TransactionBacklogBurst` / `FlyStationaryPacket`；`NoStun`（web/史莱姆/吃东西不减速）落到 `CobwebSpeed` / `NoSlowAlternation`。 |
+| `DistilledSlop/anomoly` | **`SuperKnockback`**：未疾跑且静止时发一次 `START_SPRINTING` 并立即攻击，骗取疾跑击退加成（新检测 1）。**`FastAccel`**：静止后第一 tick 直接 `setHorizontal(speed * 2.1585)` 到满速（新检测 2）。`PacketFly`（0.06/tick + noPhysics + delta 0）、`ClickAura`（不瞄准自动攻击最近实体）、`ElytraRecast`、`AutoDisable` 由现有飞行/朝向/鞘翅家族覆盖。 |
+| `Aspw-w/Krs` | `Grim19To1181Fly`：下落时只发 `StatusOnly(onGround=true)`、取消所有移动包、收到自身 velocity 后 boost → `NoFall` / `NoFallDescentSpoof` / `FlyStationaryPacket`。`NoFall Grim 1.9+` 同属 on-ground spoof。 |
+| `ZiLin466/Samsara` | `Disabler` 取消 KeepAlive / START+STOP_SPRINTING / OPEN_INVENTORY（Watchdog InvMove 清输入）；`Backtrack` 在目标附近扣 Ping+KeepAlive 2 tick 后 flush；`LagRange` 用 `PacketBlinkQueue` 扣出站包；`Stasis` 每 15 tick 才放行一次旋转；`MovementCorrection` 是 silent rotation 的 move fix。均为现有 transaction/blink/rotation 家族的弱化变体，不新增。 |
+| `Itsme-64/solstice-master` | C++ 客户端。`Disabler Mode=2`（Lifeboat）改 1.21 `PlayerAuthInput` 的 `inputData`（常置 JUMPING/WANT_UP/JUMP_DOWN、11 tick 周期 START_JUMPING、`mPos.y` 向 `y-1` lerp）；Flareon 延迟/取消 `NetworkStackLatency`；Custom 把 `mPosDelta.y` 写成 `-0.0784`。本工程只解析 1.21.2+ 的 `PLAYER_INPUT`，不解析 1.21 的 `PLAYER_AUTH_INPUT`，该输入伪造落在 Grim 预测内部，不另立检测。 |
+| `Zhangzy-54/Procyon` | 网易版 Solstice 分支：`PyEditionFaker` 隐藏网易 Python 层设备信息，`IQBoost` 是玩梗模块，`Disabler` 只剩 Heypixel 血量显示修复 → Java 版不适用。 |
+| 三份 share-html 配置（白零私人参数 / 神参 / Blantwentl 暴力） | 均为 Solstice 20250817、138 模块；共同启用 `BoarDisabler` / `Disabler`（Mode=2 Lifeboat）/ `FakeLag`（Mode=2）/ `PyEditionFaker` 等，属于 Solstice 客户端配置档，无新增服务端签名。 |
+| `Eabusham2/Shama-Addon` | `Bypass++`（旋转平滑/噪声、宏定时抖动、翻译键保护）、`Godmode`（on-ground spoof + 取消 velocity）、`InstantMine`（raw START+STOP / ABORT / Nuker）、`NoBreakDelay`（纯客户端冷却）、`Wallbang`（隔墙攻击 + silent rotation）。 |
+| 上传的 `服务器辅助模组（1）1.20.1 forge.zip` | 实际是 **GeckoLib 4.8.6** 官方 Forge 1.20.1 库 jar（`modId="geckolib"`、262 个 class 全部位于 `software/bernie/`、仅 `mclib-20.jar` jarjar、mixin 只有 LevelRenderer/TextureManager/AbstractContainerMenu/ItemStack），无任何辅助/作弊代码，已向用户说明。 |
+
+### 46.2 新检测
+
+**`SprintPrimeAttack`**（badpackets，`grim.hardened.sprint_prime_attack`，setback 6 / decay 0.15）
+
+- 签名：跟踪的疾跑状态为空闲时收到 `START_SPRINTING`，此前连续 ≥3 个位置包水平位移 ≤0.0001（静止），随后 150 ms 内出现攻击，且攻击后 300 ms 内玩家累计位移仍 ≤0.05（没有真的跑起来）。
+- 缓冲：60 s 内 3 次确认才 flag；`STOP_SPRINTING` 把跟踪状态复位。
+- 豁免：加入 5 s、受伤 800 ms、KB 窗口、载具/滑翔/飞行/攀爬/液体、非 on-ground。
+
+**`GroundAccelSnap`**（movement，`grim.hardened.ground_accel_snap`，setback 6 / decay 0.15）
+
+- 签名：地面上一个位置包水平位移 ≤0.01（静止），下一个包 ≥0.24 b/t（满速），且紧接着再出现一个间隔 15–80 ms、位移 ≥0.24 的包。
+- 原版从静止起步按 0.10 → 0.14 → 0.17 → 0.19 → 0.21 加速（疾跑 ×1.3），不可能连续两包满速；包合并只会产生「一大一小」，第二包即回落，不会命中。
+- 豁免：创造/旁观、载具/滑翔/飞行/攀爬/液体、`player.speed > 0.135`（速度药水/属性）、冰/浮冰/蓝冰/霜冰/粘液/蜂蜜/灵魂沙/灵魂土、受伤 1500 ms、KB 窗口。
+- 缓冲：30 s 内 2 次命中才 flag。
+
+### 46.3 已覆盖 / 不新增（附理由）
+
+| 手法 | 处理 |
+| --- | --- |
+| combatant `Velocity GRIM_2371` / `GRIM_2344` | 已由 `DamageFootUse`（脚下 UP 面点击 + 90° 俯视）与 `VelocityDigExempt`（零位移 + 无 START 的 FINISHED_DIGGING）覆盖 |
+| combatant `Flight GRIM_2859_V` / `Timer GRIM` / `NoStun` | `FlyStationaryPacket` / `TransactionBacklogBurst` / `CobwebSpeed`、`NoSlowAlternation` |
+| anomoly `PacketFly` / `ClickAura` / `ElytraRecast` | 现有飞行、`AttackDirection`、鞘翅家族 |
+| Krs `Grim19To1181Fly` / `NoFall` | `NoFall` / `NoFallDescentSpoof` / `FlyStationaryPacket` |
+| Samsara `Disabler` / `Backtrack` / `LagRange` / `Stasis` / `MovementCorrection` | transaction、blink、rotation 家族；2 tick 的 ping 扣压与网络抖动不可区分，按设计不报 |
+| Solstice `Disabler` Lifeboat（1.21 PlayerAuthInput） | 工程不解析 `PLAYER_AUTH_INPUT`，落在 Grim 原生预测 |
+| PVPUtils 脚本桥 | 脚本产生的行为无固定签名，落到既有攻击/旋转/使用物品检测 |
+| Shama `Bypass++` / `Godmode` / `InstantMine` / `NoBreakDelay` / `Wallbang` | 旋转噪声/平滑 → `AimDeltaNudge` 等；on-ground spoof → `NoFall`；raw 破坏 → `DigActionSequence` / `BadPacketsH/L`；客户端冷却不可见 |
+| 上传的 zip | GeckoLib 库，非作弊模组 |
+
+### 46.4 注册与配置
+
+- `CheckManager` 注册 `SprintPrimeAttack`（紧跟 `SprintFlipBurst`）与 `GroundAccelSnap`（紧跟 `CollisionSpeedBoost`）。
+- `PunishmentManager.HARDENED_CHECKS` 追加两项；en/zh `punishments.yml` 的 `Hardened` 组同步。
+- en/zh `config.yml` 末尾追加两个配置块（含 `setbackvl` / `decay` 与中文注释）。
+- `@CheckData` 234 → **236**；`HARDENED_CHECKS` 105 → **107**；`baseVersion` / `config` 头 / `build.gradle.kts` 描述 → v1.0.6。
+
+### 46.5 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r24.py` | **69/69 通过**（源码证据 31 项 + `SprintPrimeAttack` 仿真 8 项 + `GroundAccelSnap` 仿真 9 项 + 注册/配置/jar 断言 21 项） |
+| 回归 | `sim_r18.py` 38/38、`sim_r19.py` 55/55、`sim_r20.py` 45/45、`sim_r21.py` 71/71、`sim_r22.py` 62/62、`sim_r23.py` 59/59；`:common:test` BUILD SUCCESSFUL |
+| 产物 | `hackerkiller-AC-v1.0.6.jar`，13,850,607 字节，SHA-256 `ea921e3edd90ae7daf813a6889c458fa1a0448570d5369a376aafca718aa43f5` |
+| 检测类 | `@CheckData` 236 个；`HARDENED_CHECKS` 107 项 |
+
+### 46.6 风险与边界
+
+- `SprintPrimeAttack` 对「顶着墙反复松开再按疾跑键攻击」的玩家可能累积事件（顶墙时位移为 0、疾跑可保持）；`required-events` 默认 3 / 60 s，如服务器 PvP 顶墙场景多可上调到 5。
+- `GroundAccelSnap` 依赖 `player.speed > 0.135` 过滤速度药水与属性加成；自定义插件给玩家直接写 `MOVEMENT_SPEED` 属性时同样会被过滤（安全侧）。冰面/灵魂沙与 soul speed 已按方块排除。
+- 本轮为仓库源码审计 + 纯逻辑仿真，**未在真实服务端运行**；Solstice 1.21 Lifeboat 输入伪造未纳入检测（工程不支持该包类型）。

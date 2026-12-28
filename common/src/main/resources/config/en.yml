@@ -1,4 +1,4 @@
-# hackerkiller AC v1.0.5 main configuration (based on GrimAC 2.3.74)
+# hackerkiller AC v1.0.6 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1532,3 +1532,43 @@ DismountBoost:
   join-grace-ms: 5000
   setbackvl: 8
   decay: 0.1
+
+# anomoly SuperKnockback: while standing still and NOT sprinting the client sends one
+# START_SPRINTING and attacks within the same tick to grab the sprint knockback bonus, but
+# never starts moving. Requires the tracked sprint state to be idle, several consecutive
+# stationary position packets before the action, and the player still stationary after the
+# attack (a normal sprint start moves immediately and cancels the candidate).
+SprintPrimeAttack:
+  still-dist-sq: 0.0001
+  min-still-packets: 3
+  prime-window-ms: 150
+  confirm-ms: 300
+  confirm-move-sq: 0.0025
+  required-events: 3
+  eval-window-ms: 60000
+  flag-cooldown-ms: 3000
+  join-grace-ms: 5000
+  damage-grace-ms: 800
+  setbackvl: 6
+  decay: 0.15
+
+# anomoly FastAccel: horizontal speed is rewritten to full walking/sprinting speed on the
+# first tick after standing still. Vanilla ramps over several ticks (~0.10 -> 0.14 -> 0.17),
+# so a full-speed step (>= min-step) directly after a stationary packet, followed by a second
+# full-speed step with a normal packet gap, is not reachable by the vanilla acceleration curve.
+# Slippery/soul blocks, potion speed, liquid, vehicle, glider, climbing, damage and knockback
+# windows are ignored.
+GroundAccelSnap:
+  min-step: 0.24
+  still-step: 0.01
+  min-gap-ms: 15
+  max-gap-ms: 80
+  max-still-gap-ms: 1500
+  max-attribute-speed: 0.135
+  required-hits: 2
+  eval-window-ms: 30000
+  flag-cooldown-ms: 2000
+  join-grace-ms: 5000
+  damage-grace-ms: 1500
+  setbackvl: 6
+  decay: 0.15

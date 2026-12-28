@@ -192,6 +192,8 @@ Punishments:
       - "SilentHotbarCycle"
       - "SprintFlipBurst"
       - "DismountBoost"
+      - "SprintPrimeAttack"
+      - "GroundAccelSnap"
       - "FrozenAttack"
       - "FlyingToggleFlood"
       - "SprintWhileUsing"
