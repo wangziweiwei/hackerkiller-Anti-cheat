@@ -1,4 +1,4 @@
-# hackerkiller AC v1.0.6 main configuration (based on GrimAC 2.3.74)
+# hackerkiller AC v1.0.7 main configuration (based on GrimAC 2.3.74)
 # Source code: https://github.com/MWHunter/Grim
 # Copyright 2025 DefineOutside and contributors, Licensed under GPLv3.
 # Modified binaries, or plugins with copied grim code, must be private,
@@ -1570,5 +1570,20 @@ GroundAccelSnap:
   flag-cooldown-ms: 2000
   join-grace-ms: 5000
   damage-grace-ms: 1500
+  setbackvl: 6
+  decay: 0.15
+
+# epsilon InputDisabler (and CubeCraft GuiMove disabler): while walking with a container GUI
+# open, the client sends an all-empty ServerboundPlayerInputPacket right before a container
+# click and restores the real input one tick later. Vanilla 1.21.2+ only sends input on change,
+# clears it when a GUI opens and restores it only after CLOSE_WINDOW, so an empty -> click ->
+# non-empty sequence with no close packet between cannot be vanilla. Clicks outside the GUI
+# (slot -999, which close the screen) are ignored.
+ContainerInputSpoof:
+  click-window-ms: 250
+  restore-window-ms: 300
+  min-hits: 2
+  eval-window-ms: 60000
+  join-grace-ms: 5000
   setbackvl: 6
   decay: 0.15

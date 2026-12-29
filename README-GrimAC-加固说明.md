@@ -2619,3 +2619,75 @@ Gemini Scaffold RotationVariation : 重复增量(>2°) -> |delta| - 0.001，逐 
 - `SprintPrimeAttack` 对「顶着墙反复松开再按疾跑键攻击」的玩家可能累积事件（顶墙时位移为 0、疾跑可保持）；`required-events` 默认 3 / 60 s，如服务器 PvP 顶墙场景多可上调到 5。
 - `GroundAccelSnap` 依赖 `player.speed > 0.135` 过滤速度药水与属性加成；自定义插件给玩家直接写 `MOVEMENT_SPEED` 属性时同样会被过滤（安全侧）。冰面/灵魂沙与 soul speed 已按方块排除。
 - 本轮为仓库源码审计 + 纯逻辑仿真，**未在真实服务端运行**；Solstice 为基岩版（Bedrock）客户端，其 `Disabler` / `BoarDisabler` 面向 Bedrock / Geyser 生态，Java 版反作弊不解析 RakNet 包，未纳入检测。
+
+## 47. 2026-12-29 蓝奏云整合包 17 个文件审计（ContainerInputSpoof）
+
+### 47.1 巡检结果
+
+来源：蓝奏云文件夹 `wwbcp.lanzoul.com/b01i697cvg`（密码 4frc，17 个文件，约 450 MB）。逐个解包、CFR 反编译并对照现有 236 项检测。
+
+| 文件 | 身份 | 结论 |
+| --- | --- | --- |
+| `Aaron-1.9-26.3.jar` | LiquidBounce 0.42.1 fork（Fabric 26.3） | 带 Grim 2.3.59/2.3.65/2.3.71/2.3.73 专用模式：`FlyGrim2373`（收到自身 motion 后 queue ClientboundPing 直到 Position，再每 tick 发 START_FALL_FLYING）已被 `FlyElytraAbuse` 覆盖（上轮注释已点名）；`SpeedGrim2373`（“GrimCollide”：周围实体数 ×0.08 沿视角 push）已被 `CollisionSpeedBoost` 覆盖；`NoWebGrim2365`（START+ABORT+STOP 挖网）→ `NoWebSequenceAbuse`；`NoSlowSharedGrim2371` → `NoSlowAlternation`；`NoFallGrim2371MC19`（StatusOnly）→ `NoFallDescentSpoof`；`VelocityGrim2371` → `DamageFootUse`；`FlyGrim2359`（本地 +1152 + 0.446 timer）→ `FlyStationaryPacket`。另 16 个 Disabler（Hypixel/CubeCraft/Verus/Vulcan/AAC/Spigot…）只面向他服，其中 `DisablerVanillaSpeed` 的拆包同坐标移动由 `ZeroDistancePositionSync` 覆盖、`DisablerSwingFirst` 为攻击前补挥臂属包序正常化、`DisablerSpectate20240316` 挂 S08 属 `TeleportConfirmStarve`，不新增 |
+| `SakuraBounceb16.1.zip` | LiquidBounce 0.43.1 改名版（fabric.mod.json 仍 id `liquidbounce`、name “SakuraBounce”）+ Sodium/Lithium/Iris/ViaFabricPlus 依赖 | 与 Aaron 同源 LB 0.43.1，Grim 模式家族同上，不新增 |
+| `epsilon-fabric-26.3-2026.12.1.jar` | Epsilon（Fabric 26.3） | `ElytraGrimAccelerate`：滑翔时取消真实位置包、改发 Y+2.5/5/7.5 循环的 set-back 包（或 X/Z=3.9999999E7 边界）→ 已由 `ElytraYSpike`（quantum 2.5）与 `CrashA`（>2.9999999E7 越界）覆盖；`Disabler`（ACA 重复槽/快速切槽）→ `HeldSlotIntermediateChain`；**`InputDisabler`：发容器点击/关闭包前插入空的 `ServerboundPlayerInputPacket(Input.EMPTY)`，随后恢复按键 → 新检测 1** |
+| `Southside-2.0.1-dev.jar` | Southside（Fabric 1.21.4，OneConfig） | `GrimFly`：取消接收的 `CommonPingS2CPacket` 挂起直到 `PlayerPositionLook`，每 2 tick 发 START_FALL_FLYING → `TransactionStarve`/`FlyElytraAbuse`（上轮已按此手法建检）；`GrimFull`：击退后 90° 俯视 + 脚下 interactBlock → `DamageFootUse`；`Disabler`：客户端自查 BadPackets A/B/D/F/P/W/X/Y + 1e-4 级 aim 扰（→ `AimDeltaNudge`/`RotationDitherNoise` 家族）+ ACA fast switch（→ `HeldSlotIntermediateChain`）+ `GrimPost`/`ServerPacketManager` de-sync（→ `PacketBufferFlush`）；其 `inv` 模式的「STOP sprint → click → START sprint」由 `ClickActionSandwich` 覆盖。其余 `MatchingBypass/HealthBypass/FastWebCheck` 为本机反作弊检测器，非绕过 |
+| `Porton-B2.4.jar` | 1.8 Forge 客户端（ViaLoadingBase，21 个 `leader.module.modules.grim.*` 模块 + Grim 基类） | 全为 1.8 老手法：`Grim2Speed`（每 2 tick 多两个 C03 flying 包 + strafe 0.085）→ `FlyingPacketBurst` 覆盖 position 包但**不计 flying-only**（见 47.3 边界）；`Grim2Flight`/`Grim3Flight`/`GrimSpeed`（取消 S12 + START_FALL_FLYING via Via）→ `FlyElytraAbuse`/`DamageFootUse`；`GrimPhase`（收包 + ±5000 坐标）→ `Phase`/`PhaseTeleportPair`；`GrimReduceVelocity`（延迟 S12 到落地）→ `AntiKB`/`KnockbackSyncSpoof`；`GrimSpectateDisabler`（挂 S08 + 伪造 C0F(0,0,true)）→ `TeleportConfirmStarve`/`TransactionBypass`；NoSlow/NoFall/Timer 家族 → `NoSlowAlternation`/`NoFall`/`TimerLimit`。`GrimWallClimb` 为空实现（自带提示后自关） |
+| `GaleMod-4.0.jar` | 1.8 Forge 客户端（Gale 4.0，内置 b4port/AntiCheat 玩家检测） | `Grim117VelocityMode`：取消自身 S12 → 下一 tick 发 C03 位置包 + C07 START_DESTROY_BLOCK(UP) 豁免 → `DigActionSequence`（无匹配 STOP 的 START）/`DamageFootUse` 家族。其余为 KillAura/AutoBlock 与“检测别人作弊”的模块 |
+| `EdNaven_Fabric-3.4-LATEST-noauth.jar` | Naven 3.4 的 Fabric 1.21.11 移植（RavenB4 系）；468 类 `NewZKMJNIC` 混淆 + 43 mixin，含 `MixinYggdrasilServicesKeyInfo`（noj auth）、`MixinTimer`、`MixinClientPacketListener` | 模块字符串：Velocity/Disabler/Flyx/Scaffold/KillAura/NoFall/NoSlow/Blink/FakeLag/BackTrack/AntiVoid/AutoClicker，均为 RavenB4 家族，第四轮 Unfair 已按 RavenB4 覆盖；不新增 |
+| `orchard-deobf.jar` + `orchard-*-src.zip` | 25 个混淆类（CFR 反编译源码），读 `/dev/jnic/lib/layout.txt` 与 `.dat`、改写 `FabricLoaderImpl` 元数据 | 是 `jnic` 本地库加载器 / Fabric 元数据工具，无游戏行为代码，不是作弊模块 |
+| `Opai.zip`、`Opai26Crk-By System-winver-严禁.zip` | Opai/Opal 1.8 整合客户端（后者为“布吉岛启动器.exe”） | 第十六轮已审（Opai = Opal 1.8 整合版），无 Grim 专用 bypass，不新增 |
+| `Vape v3.29 Cracked.jar`、`vape-4.06[MOD] (1).jar` | Vape v3/v4（1.8 系） | 第十五轮已按 Vape v4.21 源码审过；字符串仍以 Matrix/Hypixel/Watchdog 为主，无 Grim 模式 |
+| `raven-b4-crack.jar` | Raven B4 1.8 crack | RavenB4 家族（已由 Unfair 第四轮覆盖） |
+| `Sigma4.17[中秋国庆特供].zip` | Sigma 4.17（1.8） | 第八轮已审（Sigma aim/velocity 规则已建） |
+| `liquidbounce-extras-1.2.0+26.3.jar` | LiquidBounce 扩展包（234 个 PvP 辅助类：AnchorAura/CrystalMacro/MaceAssist/ShieldSwap/PearlCatch…） | 纯 PvP 辅助（不是反作弊绕过）；攻击/使用物品行为落入现有 `AttackDirection`/`UseItemFlood`/`AttackIntervalLock` 家族，不新增 |
+
+### 47.2 新检测
+
+**`ContainerInputSpoof`**（badpackets，`grim.hardened.container_input_spoof`，setback 6 / decay 0.15）
+
+- 签名（1.21.2+，PreVia 读取原始 `PLAYER_INPUT`）：容器 GUI 打开时（GUI 内移动），客户端在 `CLICK_WINDOW` 前 ≤250 ms 发一个全空 `ServerboundPlayerInputPacket`（forward/backward/left/right/jump/shift/sprint 全 false），点击后 ≤300 ms 又恢复非空输入，且中间没有 `CLOSE_WINDOW`。
+- 原版 1.21.2+ 只在输入变化时发 `PLAYER_INPUT`；打开 GUI 时清空、只有关闭界面（`CLOSE_WINDOW`）后才恢复。GUI 未关而 input 从空回非空，只有“临时伪造空输入掩盖 gui move”才做得到（epsilon `InputDisabler` 的 `spoofInput()`：`keyPresses = Input.EMPTY` → 发 click → `restoreInput()`，下一 tick 客户端自动补发非空）。
+- 60 s 内 2 次确认才 flag；`-999`（点击界面外，会直接关 GUI）不参与；加入 5 s 宽限；1.21.2 以下不启用。
+
+### 47.3 已覆盖 / 不新增（附理由）
+
+| 手法 | 处理 |
+| --- | --- |
+| Aaron `FlyGrim2373` / Southside `GrimFly`（挂起 ClientboundPing + 连发 START_FALL_FLYING） | `FlyElytraAbuse`（无鞘翅/每 tick 重发）与 `TransactionStarve` / `TransactionBacklogBurst`（挂起 Grim PING 事务仍继续移动） |
+| Aaron `SpeedGrim2373`（GrimCollide 实体推挤加速） | `CollisionSpeedBoost` |
+| epsilon `ElytraGrimAccelerate`（Y+2.5/5/7.5 或 3.9999999E7 越界） | `ElytraYSpike` + `CrashA` |
+| epsilon/Southside `Disabler`（ACA fast switch、重复槽位） | `HeldSlotIntermediateChain` / `HeldSlotBurstCycle` |
+| Southside `GrimFull`、Porton `Grim2Velocity` | `DamageFootUse` |
+| Southside `Disabler.inv`（STOP sprint → click → START sprint） | `ClickActionSandwich` |
+| Southside `GrimPost` / `ServerPacketManager` 延迟收包 | `PacketBufferFlush` / `MovementBlinkPulse` |
+| Porton `GrimPhase`（±5000 相位包）、`GrimSpectateDisabler`（挂 S08） | `Phase` / `PhaseTeleportPair`；`TeleportConfirmStarve` |
+| GaleMod `Grim117VelocityMode`（S12 后 START_DESTROY_BLOCK） | `DigActionSequence`（无匹配 STOP 的 START）/ `DamageFootUse` |
+| Aaron 其他服 Disabler（Hypixel/CubeCraft/Verus/Vulcan/AAC/Spigot） | 针对他服反作弊；其中 `VanillaSpeed` 拆包 → `ZeroDistancePositionSync` |
+| EdNaven（Naven/RavenB4）、RavenB4 crack、Vape v3/v4、Sigma 4.17、Opai、LB-extras、Orchard(jnic) | 既有轮次已覆盖或无游戏行为代码 |
+
+**已知边界（未新增）**：
+- Porton `Grim2Speed` 的额外包是 1.8 `C03PacketPlayer`（flying-only，不带坐标），而 `FlyingPacketBurst` 只计 `PLAYER_POSITION/_AND_ROTATION` 包，当前不会计入；`BadPacketsE`（too many movement packets without updating position）为原生检测，是否命中取决于阈值，未在真实 1.8 服务端验证，保留为观察项。
+- Aaron/CubeCraft `GuiMove` 直接取消 `ServerboundPlayerInputPacket` 与冲刺命令包（不发 input 而不是伪造）——服务端只能看到“input 包静默”，与网络抖动不可分，本轮不立检测。
+
+### 47.4 注册与配置
+
+- `CheckManager` 注册 `ContainerInputSpoof`（紧跟 `ClickActionSandwich`）。
+- `PunishmentManager.HARDENED_CHECKS` 追加；en/zh `punishments.yml` 的 `Hardened` 组同步。
+- en/zh `config.yml` 末尾追加配置块（`click-window-ms: 250`、`restore-window-ms: 300`、`min-hits: 2`、`eval-window-ms: 60000`、`join-grace-ms: 5000`、`setbackvl: 6`、`decay: 0.15`）。
+- `@CheckData` 236 → **237**；`HARDENED_CHECKS` 107 → **108**；`baseVersion` / config 头 / `build.gradle.kts` 描述 → v1.0.7。
+
+### 47.5 验证
+
+| 项目 | 结果 |
+| --- | --- |
+| `sim_r25.py` | **64/64 通过**（源码证据 33 项 + `ContainerInputSpoof` 仿真 14 项 + 注册/配置/jar 17 项） |
+| 回归 | r18 38/38、r19 55/55、r20 45/45、r21 71/71、r22 62/62、r23 59/59、r24 69/69；`:common:test` BUILD SUCCESSFUL |
+| 产物 | `hackerkiller-AC-v1.0.7.jar`，13,853,957 字节，SHA-256 `521a648e5b5708d41685c79c880736fd1edb305ca208227ea847946f4ee176d5` |
+| 检测类 | `@CheckData` 237 个；`HARDENED_CHECKS` 108 项 |
+
+### 47.6 风险与边界
+
+- `ContainerInputSpoof` 依赖 1.21.2+ 的 `PLAYER_INPUT`；客户端通过 Via 连旧版服务器时由 `PreVia` 读取原始包，1.21.2 以下客户端不启用。
+- 仅在「GUI 未关闭」的正常流程下触发；若某服务器插件在 GUI 打开时由服务端强制关闭界面（无客户端 `CLOSE_WINDOW`）随后玩家仍按着键 → 客户端会发非空 input，可能产生一次假阳性，但需要 60 s 内连续 2 次且紧跟 `CLICK_WINDOW`，默认阈值下风险很低，可按需调 `min-hits`。
+- 本轮为离线源码审计 + 纯逻辑仿真，**未在真实服务端运行**。

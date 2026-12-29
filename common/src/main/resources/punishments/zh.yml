@@ -184,6 +184,7 @@ Punishments:
       - "DismountBoost"
       - "SprintPrimeAttack"
       - "GroundAccelSnap"
+      - "ContainerInputSpoof"
       - "FrozenAttack"
       - "FlyingToggleFlood"
       - "SprintWhileUsing"

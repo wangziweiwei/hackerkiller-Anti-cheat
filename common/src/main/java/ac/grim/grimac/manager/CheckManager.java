@@ -179,6 +179,7 @@ public class CheckManager implements BasicReloadable {
                 .put(SlotSyncEcho.class, new SlotSyncEcho(player))
                 .put(AutoGappleBurst.class, new AutoGappleBurst(player))
                 .put(ClickActionSandwich.class, new ClickActionSandwich(player))
+                .put(ContainerInputSpoof.class, new ContainerInputSpoof(player))
                 .put(DuplicateRotPlaceEcho.class, new DuplicateRotPlaceEcho(player))
                 .put(BowChargeFlood.class, new BowChargeFlood(player))
                 .put(RewoundProtocolFingerprint.class, new RewoundProtocolFingerprint(player))
